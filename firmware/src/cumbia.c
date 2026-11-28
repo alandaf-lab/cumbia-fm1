@@ -604,8 +604,8 @@ static void cb_play_step(uint32_t g)
 }
 
 /* -------------------------------------------------------- transporte --- */
-static const int16_t CB_LEVEL[NPART] = {116, 88, 92, 112};   /* acordeón, bajo, percusión, gritos */
-static uint8_t cb_mix[NPART] = {116, 88, 92, 124};           /* la mezcla (GLO: cumbia_ui.c) */
+static const int16_t CB_LEVEL[NPART] = {116, 111, 92, 112};   /* acordeón, bajo, percusión, gritos */
+static uint8_t cb_mix[NPART] = {116, 111, 92, 124};           /* la mezcla (GLO: cumbia_ui.c) */
 static uint8_t cb_mute;                  /* bit i: la pista i callada (GLO + FX, SCL, ENV, LFO) */
 static uint8_t cb_solo = 0xFF;           /* la pista sola (GLO mantenido + FX, SCL, ENV, LFO), 0xFF ninguna */
 static void cb_levels(void)              /* los niveles de las pistas (el boom bap, al mismo nivel que la cumbia) */
@@ -681,6 +681,22 @@ static void cb_sends(void)
     song.g[G_RSIZE] = 90;
     song.g[G_RDAMP] = 80;
 }
+static void cb_bass_sound(void)
+{
+    uint32_t i;
+    /* el bajo (1.0.4): eléctrico cálido. Triangular redonda con un golpe corto del filtro al inicio de cada nota, sin
+     * resonancia y apenas saturado; la senoidal de SUB BASS se perdía en bocinas chicas (3 % de su energía arriba de
+     * 150 Hz, este 10 %). Elegido de oído por Alan contra SAW, SUB y SQR */
+    static const int16_t E[8] = {2, 3, 30, 0, 30, 0, 20, 0};   /* TRI, DTN, MIX, NOISE, CUT, RES, DRIVE, PW */
+    track_t *b = &trk[CB_BAJO];
+    for (i = 0; i < 8u; i++)
+        b->p[P_E0 + i] = E[i];
+    b->p[P_ATK] = 0;
+    b->p[P_DEC] = 48;
+    b->p[P_SUS] = 72;
+    b->p[P_REL] = 30;
+    b->p[P_ED_FLT] = 34;
+}
 static void cumbia_tracks(void)          /* las cuatro pistas con los sonidos de la cumbia (aunque el proyecto guardado traiga
                                           * otros): main.c al encender, después de restaurar la última sesión (contexto de la UI) */
 {
@@ -695,6 +711,7 @@ static void cumbia_tracks(void)          /* las cuatro pistas con los sonidos de
         t->p[P_SLCR] = 0;                 /* (sl_buf es la cinta para atrás) */
         track_defaults_steps(t);          /* sin patrones guardados: suena solo la canción */
     }
+    cb_bass_sound();
     song.g[G_TUNE] = 0;
     song.g[G_SWING] = 0;
     song.g[G_CLOCK] = 0;                  /* reloj interno: una sesión de otro firmware Felucca (Skiff, Felucca...) puede traer

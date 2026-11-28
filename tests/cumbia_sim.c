@@ -37,6 +37,7 @@ int main(int argc, char **argv)
         }
         for (i = 0; i < NPART; i++)
             trk[i].p[P_SLCR] = 0;
+        cb_bass_sound();
         cb_perc_setup();
         cb_sends();
         printf("kit: %u zonas, gritos: %u\n", usr_nz[0], usr_nz[1]);
@@ -47,6 +48,7 @@ int main(int argc, char **argv)
     if (getenv("SENT")) cbc.sent = (uint8_t)atoi(getenv("SENT"));
     if (getenv("BAJO")) cbc.bajo = (uint8_t)atoi(getenv("BAJO"));
     cb_tn = CB_KEYS[cbc.key] - 3;
+    if (getenv("LV")) cb_mix[CB_BAJO] = (uint8_t)atoi(getenv("LV"));
     cb_levels();
     {                                         /* como al encender: el audio corre antes de que haya canción */
         int32_t ob[2 * CTL];
@@ -54,6 +56,14 @@ int main(int argc, char **argv)
             mix_block(ob, CTL);
     }
     cb_generate(seed);
+    if (getenv("SYN")) {                      /* SYN=e0..e7,atk,dec,sus,rel,fenv: otro sonido de bajo (pruebas) */
+        int v[13] = {0}; char *q = getenv("SYN"); uint32_t k;
+        for (k = 0; k < 13u && *q; k++) { v[k] = (int)strtol(q, &q, 10); if (*q == ',') q++; }
+        for (k = 0; k < 8u; k++) trk[CB_BAJO].p[P_E0 + k] = (int16_t)v[k];
+        trk[CB_BAJO].p[P_ATK] = (int16_t)v[8]; trk[CB_BAJO].p[P_DEC] = (int16_t)v[9];
+        trk[CB_BAJO].p[P_SUS] = (int16_t)v[10]; trk[CB_BAJO].p[P_REL] = (int16_t)v[11];
+        trk[CB_BAJO].p[P_ED_FLT] = (int16_t)v[12];
+    }
     if (getenv("SOLO"))                       /* SOLO=k: solo la pista k (0..3) */
         for (i = 0; i < NPART; i++)
             trk[i].p[P_LEVEL] = i == (uint32_t)atoi(getenv("SOLO")) ? trk[i].p[P_LEVEL] : 0;
