@@ -124,7 +124,7 @@
   <h2>El casete de la comunidad</h2>
   <p class="lead-c">Todas estas cumbias se hicieron con <b>CUMBIA</b>, el firmware para el M-VAVE FM-1. <a href="../#instalar">Instálalo gratis</a> y haz la tuya.</p>
   <p class="note">Por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
-  <div class="proto">Prototipo: las canciones son de prueba y el botón de subir todavía no envía nada.</div>
+  <div class="proto">Versión de prueba: la página todavía no está anunciada.</div>
   <div class="head-row">
     <div class="estantes" role="tablist">
       <button data-e="cumbias" class="on">Cumbias</button>
@@ -231,16 +231,36 @@
     <div class="err" id="fErr" hidden></div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
     <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enviar</button><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div>
-    <p class="note" style="margin-top:12px">Duración: de 0:45 a 4:30 las cumbias, hasta 6:30 las rebajadas. Prototipo: todavía no se envía nada.</p>
+    <p class="note" style="margin-top:12px">Duración: de 0:45 a 4:30 las cumbias, hasta 6:30 las rebajadas. Máximo 2 canciones al día.</p>
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
 
 <script src="canciones.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="lib/lame.min.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const K = window.CASETES || [];
+/* las canciones viven en Supabase (casete/supabase.sql); si no responde, se quedan las de prueba de canciones.js */
+const SB_URL = "https://gxjwcskttozjtajecmmy.supabase.co", SB_KEY = "sb_publishable_ELQEh6hjFDhWs-BMb3-xvQ_POb6mYM2";
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+const COLS = "id,creada,titulo,artista,ciudad,ig,estante,daw,duracion,audio,vol,pista";
+const urlAudio = (a) => /^https?:/.test(a) ? a : SB_URL + "/storage/v1/object/public/canciones/" + a;
+let K = window.CASETES || [];
+async function cargar() {
+  if (!sb) return;
+  const { data, error } = await sb.from("canciones").select(COLS).order("estante").order("vol").order("pista");
+  if (error || !data) { console.warn("casete:", error); return; }
+  const m = new Map();
+  for (const r of data) {
+    const key = r.estante + r.vol;
+    if (!m.has(key)) m.set(key, { estante: r.estante, vol: r.vol, canciones: [] });
+    m.get(key).canciones.push({ id: r.id, titulo: r.titulo, artista: r.artista, ciudad: r.ciudad || "", ig: r.ig || "", daw: r.daw, pista: r.pista, audio: urlAudio(r.audio) });
+  }
+  K = [...m.values()];
+  for (const e of ["cumbias", "rebajadas"]) { const l = K.filter((k) => k.estante === e); if (l.length) l[l.length - 1].abierto = true; }
+}
 const audio = new Audio();
 audio.preload = "metadata";
 let est = "cumbias", cas = null, cur = -1, grabando = false;
@@ -264,7 +284,7 @@ function fila(c, n, on, extra, alClic) {
   li.querySelector(".t").textContent = c.titulo;
   li.querySelector(".who").textContent = quien(c);
   if (extra) li.querySelector(".ex").textContent = extra;
-  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } if (e.target.closest(".rep")) { toast("Prototipo: aquí se reportaría"); return; } alClic(); });
+  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } if (e.target.closest(".rep")) { reporta(c); return; } alClic(); });
   return li;
 }
 
@@ -275,8 +295,8 @@ function pintaLados() {
     const h = document.createElement("h3"); h.className = "lado";
     h.textContent = nomCas(cas) + " · " + nom;
     const ol = document.createElement("ol"); ol.className = "lista";
-    const sub = cas.canciones.slice(ini, ini + 6);
-    sub.forEach((c, k) => ol.appendChild(fila(c, dos(ini + k + 1), ini + k === cur, "", () => elige(cas, ini + k, true))));
+    const sub = cas.canciones.map((c, i) => [c, i]).filter(([c, i]) => { const p = c.pista || i + 1; return p > ini && p <= ini + 6; });
+    sub.forEach(([c, i]) => ol.appendChild(fila(c, dos(c.pista || i + 1), i === cur, "", () => elige(cas, i, true))));
     if (!sub.length) { const li = document.createElement("li"); li.className = "vacio"; li.style.display = "block"; li.textContent = cas.abierto ? "Todavía hay lugar en este lado: sube tu cumbia." : "—"; ol.appendChild(li); }
     box.appendChild(h); box.appendChild(ol);
   });
@@ -297,7 +317,8 @@ function etiqueta(lado, vol, negro) { $("lado").textContent = lado; $("volTxt").
   const lg = document.querySelector("#casete .c-logo"); if (negro) lg.setAttribute("filter", "url(#inv)"); else lg.removeAttribute("filter"); }
 function etiquetaCasete() {
   if (!cas) { etiqueta("lado A", est === "rebajadas" ? "cumbia rebajada" : "cumbia", est === "rebajadas"); return; }
-  etiqueta("lado " + (cur >= 6 ? "B" : "A"), nomCas(cas), cas.estante === "rebajadas");
+  const c = cas.canciones[cur], p = c ? (c.pista || cur + 1) : 1;
+  etiqueta("lado " + (p > 6 ? "B" : "A"), nomCas(cas), cas.estante === "rebajadas");
 }
 
 function ponCasete(k) {
@@ -341,6 +362,13 @@ $("buscar").oninput = (e) => {
   }));
   if (!n) ol.innerHTML = '<li class="vacio" style="display:block">Nada con eso todavía.</li>';
 };
+
+async function reporta(c) {
+  if (!confirm("¿Reportar \"" + c.titulo + "\"? Si varias personas la reportan, se oculta hasta que se revise.")) return;
+  if (!sb) return;
+  const { error } = await sb.rpc("reportar", { cancion_id: c.id });
+  toast(error ? "No se pudo reportar" : "Gracias, quedó reportada");
+}
 
 async function comparte(c) {
   const url = location.origin + location.pathname + "?c=" + encodeURIComponent(c.id);
@@ -456,17 +484,70 @@ $("formaF").addEventListener("submit", async (e) => {
     err.textContent = isNaN(d) ? "No pude leer la duración del audio." : "Dura " + fmt(d) + ": " + (d < 45 ? "lo mínimo son 0:45." : (reb ? "las rebajadas van hasta 6:30." : "las cumbias van hasta 4:30. Si es rebajada, márcalo arriba."));
     return;
   }
-  err.hidden = true; $("forma").close(); toast("Prototipo: aquí se enviaría tu cumbia");
+  err.hidden = true;
+  const btn = e.submitter; btn.disabled = true;
+  const estado = (t) => { err.hidden = false; err.textContent = t; };
+  try {
+    let mp3;
+    if ($("fArchivoBox").hidden) { estado("Comprimiendo tu grabación…"); mp3 = await aMp3Pcm(chunks, ctx.sampleRate); }
+    else {
+      const f = $("fArchivo").files[0];
+      if (/\.mp3$/i.test(f.name) || f.type === "audio/mpeg") mp3 = f;
+      else { estado("Comprimiendo tu canción…"); mp3 = await aMp3Archivo(f); }
+    }
+    if (mp3.size > 15 * 1024 * 1024) throw new Error("El archivo pesa más de 15 MB.");
+    estado("Subiendo…");
+    const ruta = "subidas/" + crypto.randomUUID() + ".mp3";
+    const up = await sb.storage.from("canciones").upload(ruta, mp3, { contentType: "audio/mpeg" });
+    if (up.error) throw new Error("No se pudo subir el audio (" + up.error.message + ").");
+    const ig = $("fIg").value.trim().replace(/^@+/, "");
+    const ins = await sb.from("canciones").insert({
+      titulo: $("fTitulo").value.trim(), artista: $("fArtista").value.trim(), ciudad: $("fCiudad").value.trim() || null,
+      ig: ig ? "@" + ig : null, estante: reb ? "rebajadas" : "cumbias",
+      daw: document.querySelector('input[name=como]:checked').value === "daw",
+      duracion: Math.round(d * 10) / 10, audio: ruta, declaro: $("fDecl").checked, permiso: $("fPermiso").checked });
+    if (ins.error) throw new Error(ins.error.message);
+    $("forma").close(); $("formaF").reset(); err.hidden = true;
+    toast("¡Ya está en el casete!");
+    await cargar(); est = reb ? "rebajadas" : "cumbias"; ponCasete(abierto(est)); window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (x) { estado(String(x.message || x)); }
+  btn.disabled = false;
 });
 
+/* a MP3 (LAME, en el navegador) para que el casete no se llene: 160 kbps estéreo */
+async function codifica(L, R, rate) {
+  const enc = new lamejs.Mp3Encoder(2, rate, 160), out = [];
+  for (let i = 0; i < L.length; i += 1152 * 64) {
+    for (let j = i; j < Math.min(L.length, i + 1152 * 64); j += 1152) {
+      const b = enc.encodeBuffer(L.subarray(j, j + 1152), R.subarray(j, j + 1152)); if (b.length) out.push(b);
+    }
+    await new Promise((r) => setTimeout(r));
+  }
+  const f = enc.flush(); if (f.length) out.push(f);
+  return new Blob(out, { type: "audio/mpeg" });
+}
+function aMp3Pcm(chs, rate) {
+  const n = chs.reduce((s, b) => s + b.length, 0) / 2, L = new Int16Array(n), R = new Int16Array(n);
+  let o = 0; for (const b of chs) for (let i = 0; i < b.length; i += 2) { L[o] = b[i]; R[o++] = b[i + 1]; }
+  return codifica(L, R, rate);
+}
+async function aMp3Archivo(f) {
+  const ac = new AudioContext(), buf = await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
+  const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a;
+  const to16 = (x) => { const y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return y; };
+  return codifica(to16(a), to16(b), buf.sampleRate);
+}
+
 /* la liga compartida: ?c=id abre esa canción; ?e=rebajadas abre directo ese estante (&v=N un volumen) */
-(() => {
+async function arranca() {
+  await cargar();
   const q = new URLSearchParams(location.search), id = q.get("c");
   for (const k of K) { const i = k.canciones.findIndex((c) => c.id === id); if (i >= 0) { cas = k; est = k.estante; pintaEstante(); elige(k, i, false); return; } }
   est = q.get("e") === "rebajadas" ? "rebajadas" : "cumbias";
   const v = parseInt(q.get("v"), 10);
   ponCasete(deEstante(est).find((k) => k.vol === v) || abierto(est));
-})();
+}
+arranca();
 </script>
 </body>
 </html>
