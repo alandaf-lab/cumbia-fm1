@@ -9,6 +9,10 @@
   :root { --ink: #fff; --dim: #8a8a8a; --line: #2a2a2a; --bg: #000; --shell: #f3f3f1; --paper: #fff; --tinta: #111; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  /* la letra de los casetes: Faith Collapsing (nihilschiz, gratis para uso no comercial; ver fonts/faith-collapsing-LEEME.txt).
+   * No trae acentos ni ñ: va solo en los textos fijos del casete; los títulos y nombres de la gente, en la letra de la página */
+  @font-face { font-family: "Faith"; src: url("fonts/faith-collapsing.ttf") format("truetype"); font-display: swap; }
+  .faith { font-family: "Faith", ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
   input { accent-color: #fff; }
   html { background: var(--bg); color: var(--ink); }
   body { margin: 0; font: 17px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
@@ -46,7 +50,7 @@
   .vacio { color: var(--dim); padding: 14px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
   .estante { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 14px; margin-top: 10px; }
   .lomo { flex: none; width: 56px; height: 200px; border: 1.5px solid var(--ink); border-radius: 6px; background: #000; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
-  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 800; letter-spacing: .12em; font-size: 15px; white-space: nowrap; }
+  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: "Faith", sans-serif; letter-spacing: .06em; font-size: 22px; white-space: nowrap; }
   .lomo.on { background: var(--ink); color: #000; }
   .lomo small { font-weight: 400; letter-spacing: .08em; }
   .buscar { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 12px 18px; font: inherit; margin-top: 10px; }
@@ -142,14 +146,14 @@
       <g stroke="#7a7a76" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
       <!-- la etiqueta -->
       <rect x="56" y="24" width="528" height="270" rx="10" fill="var(--paper)" stroke="#e2e2de"/>
-      <text x="78" y="60" font-size="20" font-weight="800" fill="#111" id="lado">lado A</text>
-      <text x="78" y="80" font-size="13" fill="#444" id="volTxt"></text>
+      <text x="78" y="62" font-size="26" class="faith" fill="#111" id="lado">lado A</text>
+      <text x="78" y="84" font-size="16" class="faith" fill="#333" id="volTxt"></text>
       <image href="logo_tinta.png" x="214" y="28" width="212" height="118"/>
       <text x="320" y="164" text-anchor="middle" font-size="21" font-weight="800" fill="#111" id="tTitulo">—</text>
       <text x="320" y="183" text-anchor="middle" font-size="14" fill="#444" id="tArtista">—</text>
-      <text x="562" y="62" text-anchor="end" font-size="13" fill="#444" id="tNum"></text>
-      <text transform="translate(566 270) rotate(-90)" font-size="13" font-weight="800" letter-spacing="2" fill="#111">POCKETCUMBIA</text>
-      <text x="78" y="286" font-size="12" fill="#444">hecho con CUMBIA · firmware de Alan Daf</text>
+      <text x="562" y="62" text-anchor="end" font-size="20" class="faith" fill="#333" id="tNum"></text>
+      <text transform="translate(570 274) rotate(-90)" font-size="20" class="faith" letter-spacing="1" fill="#111">pocketcumbia</text>
+      <text x="78" y="286" font-size="15" class="faith" fill="#333">hecho con CUMBIA - firmware de Alan Daf</text>
       <!-- la ventana con la cinta -->
       <g transform="translate(0 14)">
       <rect x="150" y="176" width="340" height="80" rx="40" fill="#1a1a1a"/>
@@ -293,7 +297,7 @@ function pintaEstante() {
   const box = $("estante"); box.innerHTML = "";
   deEstante(est).forEach((k) => {
     const b = document.createElement("button"); b.className = "lomo" + (k === cas ? " on" : "");
-    b.innerHTML = `<span>VOL. ${k.vol}${k.abierto ? " <small>· LO NUEVO</small>" : ""}</span>`;
+    b.innerHTML = `<span>vol. ${k.vol}${k.abierto ? " <small>- lo nuevo</small>" : ""}</span>`;
     b.onclick = () => { ponCasete(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
     box.appendChild(b);
   });
@@ -304,7 +308,7 @@ function etiqueta(t, a, n, lado, vol) { $("tTitulo").textContent = t; $("tArtist
 function etiquetaCasete() {
   if (!cas) { etiqueta("—", "", "", "lado A", nomEst(est).toLowerCase()); return; }
   const c = cas.canciones[cur];
-  const lado = "lado " + (cur >= 6 ? "B" : "A"), vol = nomEst(cas.estante).toLowerCase() + " · vol. " + cas.vol;
+  const lado = "lado " + (cur >= 6 ? "B" : "A"), vol = nomEst(cas.estante).toLowerCase() + " - vol. " + cas.vol;
   if (c) etiqueta(c.titulo, quien(c), dos(cur + 1), lado, vol);
   else etiqueta("toca ▶", "el casete de la comunidad", "", lado, vol);
 }
