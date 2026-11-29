@@ -29,13 +29,13 @@
   .proto { border: 1.5px dashed var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 18px; }
 
   /* el casete */
-  .deck { margin: 26px auto 0; max-width: 640px; }
-  #casete .c-shell { fill: #f3f3f1; stroke: #d6d6d2; stroke-width: 2; } #casete .c-screw { fill: #cfcfcb; stroke: #9a9a96; } #casete .c-screwx { stroke: #7a7a76; }
-  #casete .c-paper { fill: #fff; stroke: #e2e2de; } #casete .c-ink { fill: #111; } #casete .c-trim { stroke: #bdbdb9; }
-  #casete .c-bottom { fill: #e9e9e6; stroke: #d0d0cc; } #casete .c-holes { fill: #bdbdb9; } #casete .c-luz { fill: #111; }
-  #casete.negro .c-shell { fill: #111; stroke: #3a3a3a; } #casete.negro .c-screw { fill: #2a2a2a; stroke: #555; } #casete.negro .c-screwx { stroke: #777; }
-  #casete.negro .c-paper { fill: #000; stroke: #333; } #casete.negro .c-ink { fill: #fff; } #casete.negro .c-trim { stroke: #444; }
-  #casete.negro .c-bottom { fill: #1c1c1c; stroke: #333; } #casete.negro .c-holes { fill: #333; } #casete.negro .c-luz { fill: #fff; }
+  .deck { margin: 26px auto 0; max-width: 760px; }
+  #casete .c-shell { fill: #f2f2ef; stroke: #d4d4d0; } #casete .c-screw { fill: #c8c8c4; stroke: #d4d4d0; } #casete .c-screwx { stroke: #555; }
+  #casete .c-paper { fill: #fff; stroke: #d4d4d0; } #casete .c-ink { fill: #111; } #casete .c-trim { stroke: #d4d4d0; }
+  #casete .c-win, #casete .c-tooth, #casete .c-holes { fill: #1b1b1b; } #casete .c-luz { fill: #111; }
+  #casete.negro .c-shell { fill: #141414; stroke: #2c2c2c; } #casete.negro .c-screw { fill: #3a3a3a; stroke: #2c2c2c; } #casete.negro .c-screwx { stroke: #bbb; }
+  #casete.negro .c-paper { fill: #000; stroke: #2c2c2c; } #casete.negro .c-ink { fill: #fff; } #casete.negro .c-trim { stroke: #3a3a3a; }
+  #casete.negro .c-win, #casete.negro .c-tooth, #casete.negro .c-holes { fill: #0a0a0a; } #casete.negro .c-luz { fill: #fff; }
   #casete.negro .c-logo { filter: invert(1); }
   #casete { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 30px rgba(255,255,255,.06)); }
   .transport { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
@@ -130,50 +130,36 @@
   </div>
 
   <div class="deck">
-    <svg id="casete" viewBox="0 0 640 400" role="img" aria-label="Casete">
+    <svg id="casete" viewBox="0 0 1004 638" role="img" aria-label="Casete">
       <defs>
-        <clipPath id="ventana"><rect x="150" y="176" width="340" height="80" rx="40"/></clipPath>
-        <g id="hub">
-          <circle r="19" fill="#fff"/>
-          <circle r="19" fill="none" stroke="#111" stroke-width="2"/>
-          <g fill="#111">
-            <rect x="-2.5" y="-19" width="5" height="9"/><rect x="-2.5" y="10" width="5" height="9"/>
-            <rect x="-19" y="-2.5" width="9" height="5"/><rect x="10" y="-2.5" width="9" height="5"/>
-          </g>
-          <circle r="7" fill="#111"/><circle r="3.5" fill="#fff"/>
-        </g>
+        <clipPath id="ventana"><rect x="418" y="246" width="168" height="108" rx="6"/></clipPath>
+        <g id="hub"><circle r="36" fill="#fff"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(0)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(60)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(120)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(180)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(240)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(300)"/><circle r="36" fill="none" stroke="#bbb" stroke-width="2"/></g>
       </defs>
-      <!-- la carcasa: blanca la cumbia, negra la rebajada (.negro) -->
-      <rect class="c-shell" x="6" y="6" width="628" height="388" rx="24"/>
-      <g class="c-screw" stroke-width="1.5">
-        <circle cx="34" cy="34" r="10"/><circle cx="606" cy="34" r="10"/><circle cx="34" cy="366" r="10"/><circle cx="606" cy="366" r="10"/>
-      </g>
-      <g class="c-screwx" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
-      <!-- la etiqueta -->
-      <rect class="c-paper" x="56" y="24" width="528" height="284" rx="10"/>
-      <text x="78" y="64" font-size="28" class="faith c-ink" id="lado">lado A</text>
-      <image class="c-logo" href="logo_tinta.png" x="200" y="30" width="240" height="134"/>
-      <text x="320" y="196" text-anchor="middle" font-size="34" class="faith c-ink" id="volTxt">cumbia vol. 1</text>
-      <text x="78" y="299" font-size="15" class="faith c-ink">hecho con CUMBIA · firmware de Alan Daf</text>
-      <text transform="translate(570 274) rotate(-90)" font-size="20" class="faith c-ink" letter-spacing="1">pocketcumbia</text>
-      <!-- la ventana con la cinta -->
-      <g transform="translate(0 24)">
-      <rect x="150" y="176" width="340" height="80" rx="40" fill="#1a1a1a"/>
+      <!-- casete a proporción real (100.4 x 63.8 mm): blanco la cumbia, negro la rebajada (.negro) -->
+      <rect class="c-shell" x="2" y="2" width="1000" height="634" rx="26" stroke-width="3"/>
+      <rect class="c-paper" x="58" y="38" width="888" height="392" rx="12" stroke-width="2"/>
+      <text x="96" y="100" font-size="44" class="faith c-ink" id="lado">lado A</text>
+      <image class="c-logo" href="logo_tinta.png" x="397" y="54" width="210" height="118"/>
+      <text x="502" y="212" text-anchor="middle" font-size="36" class="faith c-ink" id="volTxt">cumbia vol. 1</text>
+      <text transform="translate(918 234) rotate(-90)" text-anchor="middle" font-size="30" class="faith c-ink">pocketcumbia</text>
+      <!-- la ventana: los carretes y, en medio, la cinta que pasa de un lado al otro -->
+      <rect class="c-win c-trim" x="236" y="228" width="532" height="144" rx="72" stroke-width="3"/>
+      <circle class="c-win" cx="334" cy="300" r="46"/><circle class="c-win" cx="670" cy="300" r="46"/>
+      <rect x="418" y="246" width="168" height="108" rx="6" fill="#2a2a2a"/>
       <g clip-path="url(#ventana)">
-        <circle id="cintaL" cx="230" cy="216" r="44" fill="#3a3632"/>
-        <circle id="cintaR" cx="410" cy="216" r="24" fill="#3a3632"/>
-        <rect x="292" y="190" width="56" height="52" fill="#262626" stroke="#555"/>
-        <g fill="#888" font-size="9" text-anchor="middle"><text x="302" y="236">100</text><text x="320" y="236">50</text><text x="338" y="236">0</text></g>
-        <path d="M298 200v6M308 200v4M318 200v6M328 200v4M338 200v6" stroke="#888"/>
+        <circle id="cintaL" cx="334" cy="300" r="140" fill="#4a3d32"/>
+        <circle id="cintaR" cx="670" cy="300" r="60" fill="#4a3d32"/>
       </g>
-      <rect class="c-trim" x="150" y="176" width="340" height="80" rx="40" fill="none" stroke-width="3"/>
-      <use href="#hub" id="hubL" x="230" y="216"/>
-      <use href="#hub" id="hubR" x="410" y="216"/>
-      </g>
+      <g stroke="#999" stroke-width="2"><line x1="466" y1="276" x2="466" y2="324"/><line x1="486" y1="276" x2="486" y2="324"/><line x1="506" y1="276" x2="506" y2="324"/><line x1="526" y1="276" x2="526" y2="324"/><line x1="546" y1="276" x2="546" y2="324"/></g>
+      <rect x="418" y="246" width="168" height="108" rx="6" fill="none" stroke="#555" stroke-width="2"/>
+      <use href="#hub" id="hubL" x="334" y="300"/>
+      <use href="#hub" id="hubR" x="670" y="300"/>
+      <text x="502" y="410" text-anchor="middle" font-size="30" class="faith c-ink">hecho con CUMBIA · firmware de Alan Daf</text>
       <!-- abajo -->
-      <path class="c-bottom" d="M150 394 L176 322 H464 L490 394" stroke-width="2"/>
-      <g class="c-holes"><circle cx="232" cy="358" r="7"/><circle cx="408" cy="358" r="7"/><rect x="290" y="350" width="14" height="16" rx="3"/><rect x="336" y="350" width="14" height="16" rx="3"/></g>
-      <circle id="recLuz" class="c-luz" cx="606" cy="200" r="0"/>
+      <path class="c-shell" d="M196 636 L232 474 H772 L808 636" stroke-width="3"/>
+      <g class="c-holes"><circle cx="300" cy="590" r="17"/><circle cx="704" cy="590" r="17"/><rect x="398" y="572" width="30" height="32" rx="6"/><rect x="576" y="572" width="30" height="32" rx="6"/></g>
+      <g><circle class="c-screw" cx="40" cy="40" r="15" stroke-width="2"/><path class="c-screwx" d="M33 40h14M40 33v14" stroke-width="2.5"/></g><g><circle class="c-screw" cx="964" cy="40" r="15" stroke-width="2"/><path class="c-screwx" d="M957 40h14M964 33v14" stroke-width="2.5"/></g><g><circle class="c-screw" cx="40" cy="598" r="15" stroke-width="2"/><path class="c-screwx" d="M33 598h14M40 591v14" stroke-width="2.5"/></g><g><circle class="c-screw" cx="964" cy="598" r="15" stroke-width="2"/><path class="c-screwx" d="M957 598h14M964 591v14" stroke-width="2.5"/></g><g><circle class="c-screw" cx="502" cy="540" r="15" stroke-width="2"/><path class="c-screwx" d="M495 540h14M502 533v14" stroke-width="2.5"/></g>
+      <circle id="recLuz" class="c-luz" cx="880" cy="86" r="0"/>
     </svg>
 
     <div class="transport">
@@ -369,12 +355,12 @@ function anima(t) {
   let p = 0, corre = false;
   if (grabando) { p = Math.min(1, (performance.now() - t0) / 1000 / 600); corre = true; }
   else if (cur >= 0 && audio.duration) { p = audio.currentTime / audio.duration; corre = !audio.paused; }
-  const rL = 24 + 20 * (1 - p), rR = 24 + 20 * p;
+  const rL = 60 + 80 * (1 - p), rR = 60 + 80 * p;
   $("cintaL").setAttribute("r", rL.toFixed(1)); $("cintaR").setAttribute("r", rR.toFixed(1));
-  if (corre) { const v = 220; angL += v / rL * dt * 57.3 / 2; angR += v / rR * dt * 57.3 / 2; }
-  $("hubL").setAttribute("transform", `rotate(${angL % 360} 230 216)`);
-  $("hubR").setAttribute("transform", `rotate(${angR % 360} 410 216)`);
-  $("recLuz").setAttribute("r", grabando && Math.floor(t / 500) % 2 ? 7 : 0);
+  if (corre) { const v = 500; angL += v / rL * dt * 57.3 / 2; angR += v / rR * dt * 57.3 / 2; }
+  $("hubL").setAttribute("transform", `rotate(${angL % 360} 334 300)`);
+  $("hubR").setAttribute("transform", `rotate(${angR % 360} 670 300)`);
+  $("recLuz").setAttribute("r", grabando && Math.floor(t / 500) % 2 ? 11 : 0);
   requestAnimationFrame(anima);
 }
 requestAnimationFrame(anima);
