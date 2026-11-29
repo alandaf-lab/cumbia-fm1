@@ -37,6 +37,22 @@
   input[type=range] { flex: 1; accent-color: #fff; }
 
   /* la lista */
+  .estantes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 24px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; max-width: 460px; }
+  .estantes button { background: none; color: var(--ink); border: 0; padding: 12px 10px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .estantes button.on { background: var(--ink); color: #000; }
+  .estantes img { width: 22px; height: 22px; }
+  .estantes button.on img { filter: invert(1); }
+  h3.lado { font-size: 14px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); margin: 26px 0 8px; font-weight: 700; }
+  .vacio { color: var(--dim); padding: 14px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .estante { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 14px; margin-top: 10px; }
+  .lomo { flex: none; width: 56px; height: 200px; border: 1.5px solid var(--ink); border-radius: 6px; background: #000; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
+  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 800; letter-spacing: .12em; font-size: 15px; white-space: nowrap; }
+  .lomo.on { background: var(--ink); color: #000; }
+  .lomo small { font-weight: 400; letter-spacing: .08em; }
+  .buscar { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 12px 18px; font: inherit; margin-top: 10px; }
+  .buscar:focus { outline: none; border-color: var(--ink); }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .tag { border: 1px solid currentColor; border-radius: 999px; font-size: 12px; padding: 1px 8px; margin-left: 6px; white-space: nowrap; }
   .filtros { display: flex; gap: 8px; margin: 20px 0 14px; }
   .chip { border: 1.5px solid var(--ink); background: none; color: var(--ink); border-radius: 999px; padding: 6px 16px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
   .chip.on { background: var(--ink); color: #000; }
@@ -95,6 +111,13 @@
   <h2>El casete de la comunidad</h2>
   <p class="note">Cumbias hechas en el FM-1 por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
   <div class="proto">Prototipo: las canciones son de prueba y el botón de subir todavía no envía nada.</div>
+  <div class="head-row">
+    <div class="estantes" role="tablist">
+      <button data-e="cumbias" class="on">Cumbias</button>
+      <button data-e="rebajadas"><img src="rebajada.png" alt="">Rebajadas</button>
+    </div>
+    <button class="btn" id="subeArchivo" style="margin-top:24px">Sube tu cumbia</button>
+  </div>
 
   <div class="deck">
     <svg id="casete" viewBox="0 0 640 400" role="img" aria-label="Casete">
@@ -119,7 +142,8 @@
       <g stroke="#7a7a76" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
       <!-- la etiqueta -->
       <rect x="56" y="24" width="528" height="270" rx="10" fill="var(--paper)" stroke="#e2e2de"/>
-      <text x="78" y="62" font-size="20" font-weight="800" fill="#111" id="lado">lado A</text>
+      <text x="78" y="60" font-size="20" font-weight="800" fill="#111" id="lado">lado A</text>
+      <text x="78" y="80" font-size="13" fill="#444" id="volTxt"></text>
       <image href="logo_tinta.png" x="214" y="28" width="212" height="118"/>
       <text x="320" y="164" text-anchor="middle" font-size="21" font-weight="800" fill="#111" id="tTitulo">—</text>
       <text x="320" y="183" text-anchor="middle" font-size="14" fill="#444" id="tArtista">—</text>
@@ -154,11 +178,16 @@
     </div>
   </div>
 
-  <div class="filtros">
-    <button class="chip on" data-f="todas">Todas</button>
-    <button class="chip" data-f="reb"><img src="rebajada.png" alt="">Solo rebajadas</button>
-  </div>
-  <ol class="lista" id="lista"></ol>
+  <div id="lados"></div>
+</section>
+
+<section>
+  <div class="kicker">El estante</div>
+  <h2 id="estTitulo">Cumbias</h2>
+  <p class="note">Cada casete junta hasta 12 canciones. El más nuevo es el que se sigue llenando.</p>
+  <div class="estante" id="estante"></div>
+  <input class="buscar" id="buscar" type="search" placeholder="Busca una canción o un artista, en los dos estantes">
+  <ol class="lista" id="resultados" style="margin-top:12px"></ol>
 </section>
 
 <section id="grabar">
@@ -202,7 +231,10 @@
     <label>Tu nombre artístico</label><input type="text" id="fArtista" required>
     <label>Ciudad</label><input type="text" id="fCiudad">
     <label>Instagram (opcional)</label><input type="text" id="fIg" placeholder="@">
-    <label>¿Es rebajada?</label>
+    <div id="fArchivoBox"><label>Tu canción (MP3 o WAV)</label><input type="file" id="fArchivo" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"></div>
+    <label>¿Cómo la hiciste?</label>
+    <div class="row"><label class="check"><input type="radio" name="como" value="fm1" checked> Directo del FM-1</label><label class="check"><input type="radio" name="como" value="daw"> Base de CUMBIA, terminada en mi DAW</label></div>
+    <label>¿Es rebajada? (va al estante de rebajadas)</label>
     <div class="row"><label class="check"><input type="radio" name="reb" value="si"> Sí</label><label class="check"><input type="radio" name="reb" value="no" checked> No</label></div>
     <label class="check" style="margin-top:16px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
     <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enviar</button><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div>
@@ -215,60 +247,112 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const C = window.CANCIONES || [];
+const K = window.CASETES || [];
 const audio = new Audio();
 audio.preload = "metadata";
-let cur = -1, filtro = "todas", grabando = false;
+let est = "cumbias", cas = null, cur = -1, grabando = false;
 
 function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 1800); }
-function visibles() { return C.map((c, i) => i).filter((i) => filtro === "todas" || C[i].reb); }
+const deEstante = (e) => K.filter((k) => k.estante === e);
+const abierto = (e) => { const l = deEstante(e); return l.find((k) => k.abierto) || l[l.length - 1] || null; };
+const nomEst = (e) => e === "rebajadas" ? "Rebajadas" : "Cumbias";
+const quien = (c) => c.artista + (c.ciudad ? " · " + c.ciudad : "");
+const dos = (n) => String(n).padStart(2, "0");
 
-function pintaLista() {
-  const ol = $("lista"); ol.innerHTML = "";
-  visibles().forEach((i, k) => {
-    const c = C[i], li = document.createElement("li");
-    li.className = i === cur ? "on" : "";
-    const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
-    li.innerHTML = `<span class="n">${String(k + 1).padStart(2, "0")}</span>
-      <span><span class="t"></span><br><span class="a"><span class="who"></span>${ig}</span></span>
-      ${c.reb ? '<img class="reb" src="rebajada.png" alt="rebajada" title="rebajada">' : "<span></span>"}
-      <button class="share">Compartir</button>`;
-    li.querySelector(".t").textContent = c.titulo;
-    li.querySelector(".who").textContent = c.artista + (c.ciudad ? " · " + c.ciudad : "");
-    li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(i); return; } elige(i, true); });
-    ol.appendChild(li);
+function fila(c, n, on, extra, alClic) {
+  const li = document.createElement("li");
+  li.className = on ? "on" : "";
+  const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
+  li.innerHTML = `<span class="n">${n}</span>
+    <span><span class="t"></span>${c.daw ? '<span class="tag">terminada en DAW</span>' : ""}<br><span class="a"><span class="who"></span>${ig}${extra ? ' · <span class="ex"></span>' : ""}</span></span>
+    <span></span><button class="share">Compartir</button>`;
+  li.querySelector(".t").textContent = c.titulo;
+  li.querySelector(".who").textContent = quien(c);
+  if (extra) li.querySelector(".ex").textContent = extra;
+  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } alClic(); });
+  return li;
+}
+
+function pintaLados() {
+  const box = $("lados"); box.innerHTML = "";
+  if (!cas) { box.innerHTML = '<p class="vacio">Este estante todavía está vacío.</p>'; return; }
+  [["lado A", 0], ["lado B", 6]].forEach(([nom, ini]) => {
+    const h = document.createElement("h3"); h.className = "lado";
+    h.textContent = nomEst(cas.estante) + " · Vol. " + cas.vol + " · " + nom + (cas.abierto ? " · lo nuevo" : "");
+    const ol = document.createElement("ol"); ol.className = "lista";
+    const sub = cas.canciones.slice(ini, ini + 6);
+    sub.forEach((c, k) => ol.appendChild(fila(c, dos(ini + k + 1), ini + k === cur, "", () => elige(cas, ini + k, true))));
+    if (!sub.length) { const li = document.createElement("li"); li.className = "vacio"; li.style.display = "block"; li.textContent = cas.abierto ? "Todavía hay lugar en este lado: sube tu cumbia." : "—"; ol.appendChild(li); }
+    box.appendChild(h); box.appendChild(ol);
   });
 }
 
-function etiqueta(t, a, n, lado) { $("tTitulo").textContent = t; $("tArtista").textContent = a; $("tNum").textContent = n; $("lado").textContent = lado; }
+function pintaEstante() {
+  $("estTitulo").textContent = nomEst(est);
+  const box = $("estante"); box.innerHTML = "";
+  deEstante(est).forEach((k) => {
+    const b = document.createElement("button"); b.className = "lomo" + (k === cas ? " on" : "");
+    b.innerHTML = `<span>VOL. ${k.vol}${k.abierto ? " <small>· LO NUEVO</small>" : ""}</span>`;
+    b.onclick = () => { ponCasete(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    box.appendChild(b);
+  });
+  document.querySelectorAll(".estantes button").forEach((x) => x.classList.toggle("on", x.dataset.e === est));
+}
 
-function elige(i, tocar) {
+function etiqueta(t, a, n, lado, vol) { $("tTitulo").textContent = t; $("tArtista").textContent = a; $("tNum").textContent = n; $("lado").textContent = lado; $("volTxt").textContent = vol || ""; }
+function etiquetaCasete() {
+  if (!cas) { etiqueta("—", "", "", "lado A", nomEst(est).toLowerCase()); return; }
+  const c = cas.canciones[cur];
+  const lado = "lado " + (cur >= 6 ? "B" : "A"), vol = nomEst(cas.estante).toLowerCase() + " · vol. " + cas.vol;
+  if (c) etiqueta(c.titulo, quien(c), dos(cur + 1), lado, vol);
+  else etiqueta("toca ▶", "el casete de la comunidad", "", lado, vol);
+}
+
+function ponCasete(k) {
   if (grabando) return;
-  cur = i; const c = C[i];
+  audio.pause(); audio.removeAttribute("src"); cas = k; cur = -1; if (k) est = k.estante;
+  $("tAct").textContent = "0:00"; $("tTot").textContent = "0:00"; $("pos").value = 0;
+  etiquetaCasete(); pintaLados(); pintaEstante();
+  history.replaceState(null, "", "?e=" + est + (k && !k.abierto ? "&v=" + k.vol : ""));
+}
+
+function elige(k, i, tocar) {
+  if (grabando) return;
+  if (k !== cas) { cas = k; est = k.estante; pintaEstante(); }
+  cur = i; const c = k.canciones[i];
   audio.src = c.audio;
-  etiqueta(c.titulo, c.artista + (c.ciudad ? " · " + c.ciudad : ""), String(visibles().indexOf(i) + 1).padStart(2, "0"), "lado A");
+  etiquetaCasete(); pintaLados();
   history.replaceState(null, "", "?c=" + encodeURIComponent(c.id));
-  pintaLista();
   if (tocar) audio.play().catch(() => {});
 }
 
-function salta(d) { const v = visibles(); if (!v.length) return; let k = v.indexOf(cur); k = k < 0 ? 0 : (k + d + v.length) % v.length; elige(v[k], !audio.paused || d !== 0); }
+function salta(d) { if (!cas || !cas.canciones.length) return; const n = cas.canciones.length; elige(cas, cur < 0 ? 0 : (cur + d + n) % n, true); }
 
-$("play").onclick = () => { if (grabando) return; if (cur < 0) { const v = visibles(); if (v.length) elige(v[0], true); return; } audio.paused ? audio.play() : audio.pause(); };
+$("play").onclick = () => { if (grabando || !cas) return; if (cur < 0) { if (cas.canciones.length) elige(cas, 0, true); return; } audio.paused ? audio.play() : audio.pause(); };
 $("prev").onclick = () => salta(-1);
 $("next").onclick = () => salta(1);
-audio.onended = () => { const v = visibles(), k = v.indexOf(cur); if (k >= 0 && k < v.length - 1) elige(v[k + 1], true); };
+audio.onended = () => { if (cas && cur < cas.canciones.length - 1) elige(cas, cur + 1, true); };
 audio.onplay = audio.onpause = () => { $("playIco").innerHTML = audio.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
 audio.ontimeupdate = () => { $("tAct").textContent = fmt(audio.currentTime); $("tTot").textContent = fmt(audio.duration); if (audio.duration) $("pos").value = Math.round(audio.currentTime / audio.duration * 1000); };
 $("pos").oninput = (e) => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 
-document.querySelectorAll(".chip").forEach((b) => b.onclick = () => {
-  filtro = b.dataset.f; document.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b)); pintaLista();
-});
+document.querySelectorAll(".estantes button").forEach((b) => b.onclick = () => { est = b.dataset.e; ponCasete(abierto(est)); });
 
-async function comparte(i) {
-  const c = C[i], url = location.origin + location.pathname + "?c=" + encodeURIComponent(c.id);
+$("buscar").oninput = (e) => {
+  const q = e.target.value.trim().toLowerCase(), ol = $("resultados"); ol.innerHTML = "";
+  if (q.length < 2) return;
+  let n = 0;
+  K.forEach((k) => k.canciones.forEach((c, i) => {
+    if ((c.titulo + " " + c.artista + " " + (c.ciudad || "")).toLowerCase().includes(q)) {
+      ol.appendChild(fila(c, "", false, nomEst(k.estante) + " Vol. " + k.vol, () => { elige(k, i, true); window.scrollTo({ top: 0, behavior: "smooth" }); })); n++;
+    }
+  }));
+  if (!n) ol.innerHTML = '<li class="vacio" style="display:block">Nada con eso todavía.</li>';
+};
+
+async function comparte(c) {
+  const url = location.origin + location.pathname + "?c=" + encodeURIComponent(c.id);
   const data = { title: c.titulo + " · " + c.artista, text: c.titulo + " de " + c.artista + ", hecha con CUMBIA", url };
   if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(url); toast("Liga copiada"); } catch (e) { prompt("Copia la liga:", url); }
@@ -340,7 +424,7 @@ $("rec").onclick = () => {
   if (!grabando) {
     if (ctx.state === "suspended") ctx.resume();
     audio.pause(); chunks = []; grabando = true; t0 = performance.now();
-    etiqueta("grabando…", "tu cumbia", "REC", "lado B");
+    etiqueta("grabando…", "tu cumbia", "REC", "lado B", "la casetera");
     $("rec").classList.add("on"); $("resultado").hidden = true;
     relojT = setInterval(() => $("reloj").textContent = fmt((performance.now() - t0) / 1000), 250);
   } else {
@@ -349,7 +433,7 @@ $("rec").onclick = () => {
     if (wavURL) URL.revokeObjectURL(wavURL);
     wavURL = URL.createObjectURL(blob);
     $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
-    etiqueta("tu cumbia", "lista para escuchar", "", "lado B");
+    etiqueta("tu cumbia", "lista para escuchar", "", "lado B", "la casetera");
   }
 };
 
@@ -363,14 +447,19 @@ function wav(chs, rate) {
   return new Blob([buf], { type: "audio/wav" });
 }
 
-$("subir").onclick = () => $("forma").showModal();
+function abreForma(conArchivo) { $("fArchivoBox").hidden = !conArchivo; $("fArchivo").required = conArchivo; $("forma").showModal(); }
+$("subir").onclick = () => abreForma(false);
+$("subeArchivo").onclick = () => abreForma(true);
 $("formaF").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "ok") toast("Prototipo: aquí se enviaría tu cumbia"); });
 
-/* la liga compartida: ?c=id abre esa canción */
-const pedida = new URLSearchParams(location.search).get("c");
-const ip = C.findIndex((c) => c.id === pedida);
-pintaLista();
-if (ip >= 0) elige(ip, false); else if (C.length) { cur = -1; etiqueta("toca ▶", "el casete de la comunidad", "", "lado A"); }
+/* la liga compartida: ?c=id abre esa canción; ?e=rebajadas abre directo ese estante (&v=N un volumen) */
+(() => {
+  const q = new URLSearchParams(location.search), id = q.get("c");
+  for (const k of K) { const i = k.canciones.findIndex((c) => c.id === id); if (i >= 0) { cas = k; est = k.estante; pintaEstante(); elige(k, i, false); return; } }
+  est = q.get("e") === "rebajadas" ? "rebajadas" : "cumbias";
+  const v = parseInt(q.get("v"), 10);
+  ponCasete(deEstante(est).find((k) => k.vol === v) || abierto(est));
+})();
 </script>
 </body>
 </html>
