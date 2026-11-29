@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>pocketcumbia · el casete</title>
+<style>
+  :root { --ink: #fff; --dim: #8a8a8a; --line: #2a2a2a; --bg: #000; --shell: #f3f3f1; --paper: #fff; --tinta: #111; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  input { accent-color: #fff; }
+  html { background: var(--bg); color: var(--ink); }
+  body { margin: 0; font: 17px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--ink); }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 16px; height: 58px; }
+  header img { height: 30px; filter: invert(1); }
+  header span { color: var(--dim); font-size: 15px; }
+  section { padding: 44px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -.01em; line-height: 1.1; margin: 0 0 10px; }
+  .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: var(--dim); margin-bottom: 10px; }
+  .note { color: var(--dim); font-size: 15px; }
+  .proto { border: 1.5px dashed var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 18px; }
+
+  /* el casete */
+  .deck { margin: 26px auto 0; max-width: 640px; }
+  #casete { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 30px rgba(255,255,255,.06)); }
+  .transport { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  .tbtn { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--ink); background: none; color: var(--ink); display: grid; place-items: center; flex: none; }
+  .tbtn.play { width: 60px; height: 60px; background: var(--ink); color: #000; }
+  .tbtn svg { width: 20px; height: 20px; fill: currentColor; }
+  .tbtn.play svg { width: 24px; height: 24px; }
+  .bar { flex: 1; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--dim); }
+  input[type=range] { flex: 1; accent-color: #fff; }
+
+  /* la lista */
+  .filtros { display: flex; gap: 8px; margin: 20px 0 14px; }
+  .chip { border: 1.5px solid var(--ink); background: none; color: var(--ink); border-radius: 999px; padding: 6px 16px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .chip.on { background: var(--ink); color: #000; }
+  .chip img { width: 20px; height: 20px; }
+  .chip.on img { filter: invert(1); }
+  ol.lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  ol.lista li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 14px; align-items: center; padding: 14px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  ol.lista li:hover { background: #0d0d0d; }
+  ol.lista li.on { background: var(--ink); color: #000; }
+  ol.lista li.on a { color: #000; }
+  ol.lista .n { font-weight: 800; font-variant-numeric: tabular-nums; }
+  ol.lista .t { font-weight: 800; font-size: 18px; line-height: 1.2; }
+  ol.lista .a { font-size: 15px; color: var(--dim); }
+  ol.lista li.on .a { color: #333; }
+  ol.lista .reb { width: 30px; height: 30px; }
+  ol.lista li.on .reb { filter: invert(1); }
+  .share { border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+
+  /* la grabadora */
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 22px; align-items: start; }
+  .panel { border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .panel b { display: block; margin-bottom: 6px; }
+  select { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #000; font-weight: 800; border: 0; padding: 12px 22px; border-radius: 999px; }
+  .btn.ghost { background: none; color: var(--ink); border: 1.5px solid var(--ink); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .recbtn { width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--ink); background: none; display: grid; place-items: center; margin: 6px auto 10px; }
+  .recbtn i { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); transition: border-radius .2s, width .2s, height .2s; }
+  .recbtn.on i { border-radius: 8px; width: 36px; height: 36px; }
+  .recbtn:disabled { opacity: .35; cursor: default; }
+  .reloj { text-align: center; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .vu { display: grid; gap: 6px; margin-top: 14px; }
+  .vu div { height: 10px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .vu span { display: block; height: 100%; width: 0; background: var(--ink); }
+  .vu .pico span { background: repeating-linear-gradient(90deg, #fff 0 6px, #000 6px 8px); }
+  audio { width: 100%; margin: 12px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+  /* el formulario (prototipo) */
+  dialog { background: #000; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 16px; padding: 22px; width: min(480px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.75); }
+  dialog label { display: block; font-size: 14px; color: var(--dim); margin: 12px 0 4px; }
+  dialog input[type=text] { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
+  dialog .check { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #000; font-weight: 800; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  @media (max-width: 720px) { .transport { flex-wrap: wrap; } .bar { flex-basis: 100%; order: 9; } .rec-grid { grid-template-columns: 1fr; } ol.lista li { grid-template-columns: 26px 1fr auto; } ol.lista .share { grid-column: 2 / 4; justify-self: start; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><img src="../img/logo.png" alt="CUMBIA" style="filter:none"><span>pocketcumbia · el casete</span></div></header>
+
+<main class="wrap">
+<section>
+  <div class="kicker">Hecho con CUMBIA</div>
+  <h2>El casete de la comunidad</h2>
+  <p class="note">Cumbias hechas en el FM-1 por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
+  <div class="proto">Prototipo: las canciones son de prueba y el botón de subir todavía no envía nada.</div>
+
+  <div class="deck">
+    <svg id="casete" viewBox="0 0 640 400" role="img" aria-label="Casete">
+      <defs>
+        <clipPath id="ventana"><rect x="150" y="176" width="340" height="80" rx="40"/></clipPath>
+        <g id="hub">
+          <circle r="19" fill="#fff"/>
+          <circle r="19" fill="none" stroke="#111" stroke-width="2"/>
+          <g fill="#111">
+            <rect x="-2.5" y="-19" width="5" height="9"/><rect x="-2.5" y="10" width="5" height="9"/>
+            <rect x="-19" y="-2.5" width="9" height="5"/><rect x="10" y="-2.5" width="9" height="5"/>
+          </g>
+          <circle r="7" fill="#111"/><circle r="3.5" fill="#fff"/>
+        </g>
+      </defs>
+      <!-- la carcasa -->
+      <rect x="6" y="6" width="628" height="388" rx="24" fill="var(--shell)"/>
+      <rect x="6" y="6" width="628" height="388" rx="24" fill="none" stroke="#d6d6d2" stroke-width="2"/>
+      <g fill="#cfcfcb" stroke="#9a9a96" stroke-width="1.5">
+        <circle cx="34" cy="34" r="10"/><circle cx="606" cy="34" r="10"/><circle cx="34" cy="366" r="10"/><circle cx="606" cy="366" r="10"/>
+      </g>
+      <g stroke="#7a7a76" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
+      <!-- la etiqueta -->
+      <rect x="56" y="24" width="528" height="270" rx="10" fill="var(--paper)" stroke="#e2e2de"/>
+      <text x="78" y="62" font-size="20" font-weight="800" fill="#111" id="lado">lado A</text>
+      <image href="logo_tinta.png" x="214" y="28" width="212" height="118"/>
+      <text x="320" y="164" text-anchor="middle" font-size="21" font-weight="800" fill="#111" id="tTitulo">—</text>
+      <text x="320" y="183" text-anchor="middle" font-size="14" fill="#444" id="tArtista">—</text>
+      <text x="562" y="62" text-anchor="end" font-size="13" fill="#444" id="tNum"></text>
+      <text transform="translate(566 270) rotate(-90)" font-size="13" font-weight="800" letter-spacing="2" fill="#111">POCKETCUMBIA</text>
+      <text x="78" y="286" font-size="12" fill="#444">hecho con CUMBIA · firmware de Alan Daf</text>
+      <!-- la ventana con la cinta -->
+      <g transform="translate(0 14)">
+      <rect x="150" y="176" width="340" height="80" rx="40" fill="#1a1a1a"/>
+      <g clip-path="url(#ventana)">
+        <circle id="cintaL" cx="230" cy="216" r="44" fill="#3a3632"/>
+        <circle id="cintaR" cx="410" cy="216" r="24" fill="#3a3632"/>
+        <rect x="292" y="190" width="56" height="52" fill="#262626" stroke="#555"/>
+        <g fill="#888" font-size="9" text-anchor="middle"><text x="302" y="236">100</text><text x="320" y="236">50</text><text x="338" y="236">0</text></g>
+        <path d="M298 200v6M308 200v4M318 200v6M328 200v4M338 200v6" stroke="#888"/>
+      </g>
+      <rect x="150" y="176" width="340" height="80" rx="40" fill="none" stroke="#bdbdb9" stroke-width="3"/>
+      <use href="#hub" id="hubL" x="230" y="216"/>
+      <use href="#hub" id="hubR" x="410" y="216"/>
+      </g>
+      <!-- abajo -->
+      <path d="M150 394 L176 322 H464 L490 394" fill="#e9e9e6" stroke="#d0d0cc" stroke-width="2"/>
+      <g fill="#bdbdb9"><circle cx="232" cy="358" r="7"/><circle cx="408" cy="358" r="7"/><rect x="290" y="350" width="14" height="16" rx="3"/><rect x="336" y="350" width="14" height="16" rx="3"/></g>
+      <circle id="recLuz" cx="606" cy="200" r="0" fill="#111"/>
+    </svg>
+
+    <div class="transport">
+      <button class="tbtn" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="tbtn play" id="play" aria-label="Tocar"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4v16l13-8z"/></svg></button>
+      <button class="tbtn" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <div class="bar"><span id="tAct">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Posición"><span id="tTot">0:00</span></div>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <button class="chip on" data-f="todas">Todas</button>
+    <button class="chip" data-f="reb"><img src="rebajada.png" alt="">Solo rebajadas</button>
+  </div>
+  <ol class="lista" id="lista"></ol>
+</section>
+
+<section id="grabar">
+  <div class="kicker">La casetera</div>
+  <h2>Graba tu cumbia</h2>
+  <p class="note">Conecta tu FM-1 a la computadora por USB y toca: todo lo que suene (gritos, efectos, rebajada, tu acordeón) queda grabado tal cual. Por ahora funciona en Chrome en computadora.</p>
+  <div class="proto" id="noChrome" hidden>Este navegador no es Chrome: puede que la grabadora no funcione. Ábrela en Chrome en tu computadora.</div>
+  <div class="rec-grid">
+    <div class="panel">
+      <b>1. Escoge tu FM-1</b>
+      <p class="note" style="margin:0 0 10px">Chrome te va a pedir permiso para usar el audio.</p>
+      <button class="btn ghost" id="permiso">Buscar mi FM-1</button>
+      <select id="entrada" hidden></select>
+      <div class="vu" id="vu" hidden><div><span id="vuL"></span></div><div><span id="vuR"></span></div></div>
+      <p class="note" id="vuNota" hidden style="margin:8px 0 0">Si las barras se mueven, está llegando el sonido. Que no lleguen al final todo el tiempo.</p>
+    </div>
+    <div class="panel">
+      <b>2. Graba</b>
+      <button class="recbtn" id="rec" disabled aria-label="Grabar"><i></i></button>
+      <div class="reloj" id="reloj">0:00</div>
+      <div id="resultado" hidden>
+        <audio id="escucha" controls></audio>
+        <div class="row">
+          <a class="btn ghost" id="descargar" download="mi-cumbia.wav">Descargar</a>
+          <button class="btn" id="subir">Subir al casete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <p class="note">CUMBIA · firmware para el M-VAVE FM-1 por Alan Daf. <a href="../">Volver a la página</a></p>
+</section>
+</main>
+
+<dialog id="forma">
+  <form method="dialog" id="formaF">
+    <h2 style="font-size:26px">Sube tu cumbia</h2>
+    <label>Nombre de la canción</label><input type="text" id="fTitulo" required>
+    <label>Tu nombre artístico</label><input type="text" id="fArtista" required>
+    <label>Ciudad</label><input type="text" id="fCiudad">
+    <label>Instagram (opcional)</label><input type="text" id="fIg" placeholder="@">
+    <label>¿Es rebajada?</label>
+    <div class="row"><label class="check"><input type="radio" name="reb" value="si"> Sí</label><label class="check"><input type="radio" name="reb" value="no" checked> No</label></div>
+    <label class="check" style="margin-top:16px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
+    <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enviar</button><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div>
+    <p class="note" style="margin-top:12px">Prototipo: todavía no se envía nada.</p>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="canciones.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const C = window.CANCIONES || [];
+const audio = new Audio();
+audio.preload = "metadata";
+let cur = -1, filtro = "todas", grabando = false;
+
+function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 1800); }
+function visibles() { return C.map((c, i) => i).filter((i) => filtro === "todas" || C[i].reb); }
+
+function pintaLista() {
+  const ol = $("lista"); ol.innerHTML = "";
+  visibles().forEach((i, k) => {
+    const c = C[i], li = document.createElement("li");
+    li.className = i === cur ? "on" : "";
+    const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
+    li.innerHTML = `<span class="n">${String(k + 1).padStart(2, "0")}</span>
+      <span><span class="t"></span><br><span class="a"><span class="who"></span>${ig}</span></span>
+      ${c.reb ? '<img class="reb" src="rebajada.png" alt="rebajada" title="rebajada">' : "<span></span>"}
+      <button class="share">Compartir</button>`;
+    li.querySelector(".t").textContent = c.titulo;
+    li.querySelector(".who").textContent = c.artista + (c.ciudad ? " · " + c.ciudad : "");
+    li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(i); return; } elige(i, true); });
+    ol.appendChild(li);
+  });
+}
+
+function etiqueta(t, a, n, lado) { $("tTitulo").textContent = t; $("tArtista").textContent = a; $("tNum").textContent = n; $("lado").textContent = lado; }
+
+function elige(i, tocar) {
+  if (grabando) return;
+  cur = i; const c = C[i];
+  audio.src = c.audio;
+  etiqueta(c.titulo, c.artista + (c.ciudad ? " · " + c.ciudad : ""), String(visibles().indexOf(i) + 1).padStart(2, "0"), "lado A");
+  history.replaceState(null, "", "?c=" + encodeURIComponent(c.id));
+  pintaLista();
+  if (tocar) audio.play().catch(() => {});
+}
+
+function salta(d) { const v = visibles(); if (!v.length) return; let k = v.indexOf(cur); k = k < 0 ? 0 : (k + d + v.length) % v.length; elige(v[k], !audio.paused || d !== 0); }
+
+$("play").onclick = () => { if (grabando) return; if (cur < 0) { const v = visibles(); if (v.length) elige(v[0], true); return; } audio.paused ? audio.play() : audio.pause(); };
+$("prev").onclick = () => salta(-1);
+$("next").onclick = () => salta(1);
+audio.onended = () => { const v = visibles(), k = v.indexOf(cur); if (k >= 0 && k < v.length - 1) elige(v[k + 1], true); };
+audio.onplay = audio.onpause = () => { $("playIco").innerHTML = audio.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; };
+audio.ontimeupdate = () => { $("tAct").textContent = fmt(audio.currentTime); $("tTot").textContent = fmt(audio.duration); if (audio.duration) $("pos").value = Math.round(audio.currentTime / audio.duration * 1000); };
+$("pos").oninput = (e) => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+
+document.querySelectorAll(".chip").forEach((b) => b.onclick = () => {
+  filtro = b.dataset.f; document.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === b)); pintaLista();
+});
+
+async function comparte(i) {
+  const c = C[i], url = location.origin + location.pathname + "?c=" + encodeURIComponent(c.id);
+  const data = { title: c.titulo + " · " + c.artista, text: c.titulo + " de " + c.artista + ", hecha con CUMBIA", url };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
+  try { await navigator.clipboard.writeText(url); toast("Liga copiada"); } catch (e) { prompt("Copia la liga:", url); }
+}
+
+/* los carretes: giran más rápido el que tiene menos cinta (como un casete de verdad) */
+let angL = 0, angR = 0, last = performance.now();
+function anima(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  let p = 0, corre = false;
+  if (grabando) { p = Math.min(1, (performance.now() - t0) / 1000 / 600); corre = true; }
+  else if (cur >= 0 && audio.duration) { p = audio.currentTime / audio.duration; corre = !audio.paused; }
+  const rL = 24 + 20 * (1 - p), rR = 24 + 20 * p;
+  $("cintaL").setAttribute("r", rL.toFixed(1)); $("cintaR").setAttribute("r", rR.toFixed(1));
+  if (corre) { const v = 220; angL += v / rL * dt * 57.3 / 2; angR += v / rR * dt * 57.3 / 2; }
+  $("hubL").setAttribute("transform", `rotate(${angL % 360} 230 216)`);
+  $("hubR").setAttribute("transform", `rotate(${angR % 360} 410 216)`);
+  $("recLuz").setAttribute("r", grabando && Math.floor(t / 500) % 2 ? 7 : 0);
+  requestAnimationFrame(anima);
+}
+requestAnimationFrame(anima);
+
+/* la grabadora: el audio del FM-1 por USB, tal cual (sin cancelación de eco, sin supresión de ruido, sin control de volumen) */
+if (!window.chrome) $("noChrome").hidden = false;
+let ctx, src, stream, proc, chunks = [], t0 = 0, relojT = 0, wavURL = null;
+
+async function abre(id) {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+    channelCount: 2, sampleRate: 48000 } });
+  ctx = ctx || new AudioContext({ sampleRate: 48000 });
+  if (src) src.disconnect();
+  src = ctx.createMediaStreamSource(stream);
+  if (!proc) {
+    proc = ctx.createScriptProcessor(4096, 2, 2);
+    proc.onaudioprocess = (e) => {
+      const l = e.inputBuffer.getChannelData(0), r = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : l;
+      let pl = 0, pr = 0;
+      for (let i = 0; i < l.length; i++) { pl = Math.max(pl, Math.abs(l[i])); pr = Math.max(pr, Math.abs(r[i])); }
+      vu(pl, pr);
+      if (grabando) { const b = new Int16Array(l.length * 2); for (let i = 0; i < l.length; i++) { b[2 * i] = Math.max(-1, Math.min(1, l[i])) * 32767; b[2 * i + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; } chunks.push(b); }
+    };
+    const mudo = ctx.createGain(); mudo.gain.value = 0; proc.connect(mudo); mudo.connect(ctx.destination);
+  }
+  src.connect(proc);
+  $("vu").hidden = false; $("vuNota").hidden = false; $("rec").disabled = false;
+}
+let vl = 0, vr = 0;
+function vu(a, b) { vl = Math.max(a, vl * 0.85); vr = Math.max(b, vr * 0.85);
+  $("vuL").style.width = Math.min(100, vl * 100) + "%"; $("vuR").style.width = Math.min(100, vr * 100) + "%";
+  $("vuL").parentElement.classList.toggle("pico", vl > 0.98); $("vuR").parentElement.classList.toggle("pico", vr > 0.98); }
+
+$("permiso").onclick = async () => {
+  try {
+    await abre(null);
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    const sel = $("entrada"); sel.innerHTML = "";
+    devs.forEach((d) => { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || "Entrada de audio"; sel.appendChild(o); });
+    const fm = devs.find((d) => /fm-?1|m-?vave|925|cumbia/i.test(d.label));
+    if (fm) { sel.value = fm.deviceId; await abre(fm.deviceId); toast("FM-1 encontrado"); }
+    else toast("Escoge tu FM-1 en la lista");
+    sel.hidden = false; $("permiso").hidden = true;
+  } catch (e) { toast("Sin permiso para el audio"); }
+};
+$("entrada").onchange = (e) => abre(e.target.value).catch(() => toast("No se pudo abrir esa entrada"));
+
+$("rec").onclick = () => {
+  if (!grabando) {
+    if (ctx.state === "suspended") ctx.resume();
+    audio.pause(); chunks = []; grabando = true; t0 = performance.now();
+    etiqueta("grabando…", "tu cumbia", "REC", "lado B");
+    $("rec").classList.add("on"); $("resultado").hidden = true;
+    relojT = setInterval(() => $("reloj").textContent = fmt((performance.now() - t0) / 1000), 250);
+  } else {
+    grabando = false; clearInterval(relojT); $("rec").classList.remove("on");
+    const blob = wav(chunks, ctx.sampleRate);
+    if (wavURL) URL.revokeObjectURL(wavURL);
+    wavURL = URL.createObjectURL(blob);
+    $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
+    etiqueta("tu cumbia", "lista para escuchar", "", "lado B");
+  }
+};
+
+function wav(chs, rate) {
+  const n = chs.reduce((s, b) => s + b.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 2, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44; for (const b of chs) { new Int16Array(buf, o, b.length).set(b); o += b.length * 2; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+$("subir").onclick = () => $("forma").showModal();
+$("formaF").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "ok") toast("Prototipo: aquí se enviaría tu cumbia"); });
+
+/* la liga compartida: ?c=id abre esa canción */
+const pedida = new URLSearchParams(location.search).get("c");
+const ip = C.findIndex((c) => c.id === pedida);
+pintaLista();
+if (ip >= 0) elige(ip, false); else if (C.length) { cur = -1; etiqueta("toca ▶", "el casete de la comunidad", "", "lado A"); }
+</script>
+</body>
+</html>
