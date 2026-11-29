@@ -2,7 +2,7 @@
 
 -- quién puede borrar: tu correo de administrador
 create table public.admins (email text primary key);
-insert into public.admins values ('alandaf@lamano.com.mx');
+insert into public.admins values ('TU_CORREO_PERSONAL');   -- cambia esto por tu correo antes de darle Run
 alter table public.admins enable row level security;
 
 create or replace function public.es_admin() returns boolean
