@@ -31,6 +31,13 @@
 
   /* el casete */
   .deck { margin: 26px auto 0; max-width: 640px; }
+  #casete .c-shell { fill: #f3f3f1; stroke: #d6d6d2; stroke-width: 2; } #casete .c-screw { fill: #cfcfcb; stroke: #9a9a96; } #casete .c-screwx { stroke: #7a7a76; }
+  #casete .c-paper { fill: #fff; stroke: #e2e2de; } #casete .c-ink { fill: #111; } #casete .c-trim { stroke: #bdbdb9; }
+  #casete .c-bottom { fill: #e9e9e6; stroke: #d0d0cc; } #casete .c-holes { fill: #bdbdb9; } #casete .c-luz { fill: #111; }
+  #casete.negro .c-shell { fill: #111; stroke: #3a3a3a; } #casete.negro .c-screw { fill: #2a2a2a; stroke: #555; } #casete.negro .c-screwx { stroke: #777; }
+  #casete.negro .c-paper { fill: #000; stroke: #333; } #casete.negro .c-ink { fill: #fff; } #casete.negro .c-trim { stroke: #444; }
+  #casete.negro .c-bottom { fill: #1c1c1c; stroke: #333; } #casete.negro .c-holes { fill: #333; } #casete.negro .c-luz { fill: #fff; }
+  #casete.negro .c-logo { filter: invert(1); }
   #casete { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 30px rgba(255,255,255,.06)); }
   .transport { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
   .tbtn { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--ink); background: none; color: var(--ink); display: grid; place-items: center; flex: none; }
@@ -49,9 +56,9 @@
   h3.lado { font-size: 14px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); margin: 26px 0 8px; font-weight: 700; }
   .vacio { color: var(--dim); padding: 14px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
   .estante { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 14px; margin-top: 10px; }
-  .lomo { flex: none; width: 56px; height: 200px; border: 1.5px solid var(--ink); border-radius: 6px; background: #000; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
-  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: "Faith", sans-serif; letter-spacing: .06em; font-size: 22px; white-space: nowrap; }
-  .lomo.on { background: var(--ink); color: #000; }
+  .lomo { flex: none; width: 56px; height: 290px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--ink); color: #000; transition: transform .15s; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: "Faith", sans-serif; letter-spacing: .04em; font-size: 21px; white-space: nowrap; }
+  .lomo.negro { background: #000; color: var(--ink); } .lomo.on { transform: translateY(-12px); box-shadow: 0 12px 0 -6px var(--ink); } .estante { padding-top: 16px; }
   .lomo small { font-weight: 400; letter-spacing: .08em; }
   .buscar { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 12px 18px; font: inherit; margin-top: 10px; }
   .buscar:focus { outline: none; border-color: var(--ink); }
@@ -137,25 +144,20 @@
           <circle r="7" fill="#111"/><circle r="3.5" fill="#fff"/>
         </g>
       </defs>
-      <!-- la carcasa -->
-      <rect x="6" y="6" width="628" height="388" rx="24" fill="var(--shell)"/>
-      <rect x="6" y="6" width="628" height="388" rx="24" fill="none" stroke="#d6d6d2" stroke-width="2"/>
-      <g fill="#cfcfcb" stroke="#9a9a96" stroke-width="1.5">
+      <!-- la carcasa: blanca la cumbia, negra la rebajada (.negro) -->
+      <rect class="c-shell" x="6" y="6" width="628" height="388" rx="24"/>
+      <g class="c-screw" stroke-width="1.5">
         <circle cx="34" cy="34" r="10"/><circle cx="606" cy="34" r="10"/><circle cx="34" cy="366" r="10"/><circle cx="606" cy="366" r="10"/>
       </g>
-      <g stroke="#7a7a76" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
+      <g class="c-screwx" stroke-width="2"><path d="M28 34h12M34 28v12M600 34h12M606 28v12M28 366h12M34 360v12M600 366h12M606 360v12"/></g>
       <!-- la etiqueta -->
-      <rect x="56" y="24" width="528" height="270" rx="10" fill="var(--paper)" stroke="#e2e2de"/>
-      <text x="78" y="62" font-size="26" class="faith" fill="#111" id="lado">lado A</text>
-      <text x="78" y="84" font-size="16" class="faith" fill="#333" id="volTxt"></text>
-      <image href="logo_tinta.png" x="214" y="28" width="212" height="118"/>
-      <text x="320" y="164" text-anchor="middle" font-size="21" font-weight="800" fill="#111" id="tTitulo">—</text>
-      <text x="320" y="183" text-anchor="middle" font-size="14" fill="#444" id="tArtista">—</text>
-      <text x="562" y="62" text-anchor="end" font-size="20" class="faith" fill="#333" id="tNum"></text>
-      <text transform="translate(570 274) rotate(-90)" font-size="20" class="faith" letter-spacing="1" fill="#111">pocketcumbia</text>
-      <text x="78" y="286" font-size="15" class="faith" fill="#333">hecho con CUMBIA - firmware de Alan Daf</text>
+      <rect class="c-paper" x="56" y="24" width="528" height="270" rx="10"/>
+      <text x="78" y="64" font-size="28" class="faith c-ink" id="lado">lado A</text>
+      <image class="c-logo" href="logo_tinta.png" x="200" y="30" width="240" height="134"/>
+      <text x="320" y="196" text-anchor="middle" font-size="34" class="faith c-ink" id="volTxt">cumbia vol. 1</text>
+      <text transform="translate(570 274) rotate(-90)" font-size="20" class="faith c-ink" letter-spacing="1">pocketcumbia</text>
       <!-- la ventana con la cinta -->
-      <g transform="translate(0 14)">
+      <g transform="translate(0 32)">
       <rect x="150" y="176" width="340" height="80" rx="40" fill="#1a1a1a"/>
       <g clip-path="url(#ventana)">
         <circle id="cintaL" cx="230" cy="216" r="44" fill="#3a3632"/>
@@ -164,14 +166,14 @@
         <g fill="#888" font-size="9" text-anchor="middle"><text x="302" y="236">100</text><text x="320" y="236">50</text><text x="338" y="236">0</text></g>
         <path d="M298 200v6M308 200v4M318 200v6M328 200v4M338 200v6" stroke="#888"/>
       </g>
-      <rect x="150" y="176" width="340" height="80" rx="40" fill="none" stroke="#bdbdb9" stroke-width="3"/>
+      <rect class="c-trim" x="150" y="176" width="340" height="80" rx="40" fill="none" stroke-width="3"/>
       <use href="#hub" id="hubL" x="230" y="216"/>
       <use href="#hub" id="hubR" x="410" y="216"/>
       </g>
       <!-- abajo -->
-      <path d="M150 394 L176 322 H464 L490 394" fill="#e9e9e6" stroke="#d0d0cc" stroke-width="2"/>
-      <g fill="#bdbdb9"><circle cx="232" cy="358" r="7"/><circle cx="408" cy="358" r="7"/><rect x="290" y="350" width="14" height="16" rx="3"/><rect x="336" y="350" width="14" height="16" rx="3"/></g>
-      <circle id="recLuz" cx="606" cy="200" r="0" fill="#111"/>
+      <path class="c-bottom" d="M150 394 L176 322 H464 L490 394" stroke-width="2"/>
+      <g class="c-holes"><circle cx="232" cy="358" r="7"/><circle cx="408" cy="358" r="7"/><rect x="290" y="350" width="14" height="16" rx="3"/><rect x="336" y="350" width="14" height="16" rx="3"/></g>
+      <circle id="recLuz" class="c-luz" cx="606" cy="200" r="0"/>
     </svg>
 
     <div class="transport">
@@ -261,6 +263,7 @@ function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on
 const deEstante = (e) => K.filter((k) => k.estante === e);
 const abierto = (e) => { const l = deEstante(e); return l.find((k) => k.abierto) || l[l.length - 1] || null; };
 const nomEst = (e) => e === "rebajadas" ? "Rebajadas" : "Cumbias";
+const nomCas = (k) => (k.estante === "rebajadas" ? "cumbia rebajada" : "cumbia") + " vol. " + k.vol;
 const quien = (c) => c.artista + (c.ciudad ? " · " + c.ciudad : "");
 const dos = (n) => String(n).padStart(2, "0");
 
@@ -283,7 +286,7 @@ function pintaLados() {
   if (!cas) { box.innerHTML = '<p class="vacio">Este estante todavía está vacío.</p>'; return; }
   [["lado A", 0], ["lado B", 6]].forEach(([nom, ini]) => {
     const h = document.createElement("h3"); h.className = "lado";
-    h.textContent = nomEst(cas.estante) + " · Vol. " + cas.vol + " · " + nom + (cas.abierto ? " · lo nuevo" : "");
+    h.textContent = nomCas(cas) + " · " + nom;
     const ol = document.createElement("ol"); ol.className = "lista";
     const sub = cas.canciones.slice(ini, ini + 6);
     sub.forEach((c, k) => ol.appendChild(fila(c, dos(ini + k + 1), ini + k === cur, "", () => elige(cas, ini + k, true))));
@@ -296,21 +299,18 @@ function pintaEstante() {
   $("estTitulo").textContent = nomEst(est);
   const box = $("estante"); box.innerHTML = "";
   deEstante(est).forEach((k) => {
-    const b = document.createElement("button"); b.className = "lomo" + (k === cas ? " on" : "");
-    b.innerHTML = `<span>vol. ${k.vol}${k.abierto ? " <small>- lo nuevo</small>" : ""}</span>`;
+    const b = document.createElement("button"); b.className = "lomo" + (k.estante === "rebajadas" ? " negro" : "") + (k === cas ? " on" : "");
+    b.innerHTML = `<span>${nomCas(k)}</span>`;
     b.onclick = () => { ponCasete(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
     box.appendChild(b);
   });
   document.querySelectorAll(".estantes button").forEach((x) => x.classList.toggle("on", x.dataset.e === est));
 }
 
-function etiqueta(t, a, n, lado, vol) { $("tTitulo").textContent = t; $("tArtista").textContent = a; $("tNum").textContent = n; $("lado").textContent = lado; $("volTxt").textContent = vol || ""; }
+function etiqueta(lado, vol, negro) { $("lado").textContent = lado; $("volTxt").textContent = vol; $("casete").classList.toggle("negro", !!negro); }
 function etiquetaCasete() {
-  if (!cas) { etiqueta("—", "", "", "lado A", nomEst(est).toLowerCase()); return; }
-  const c = cas.canciones[cur];
-  const lado = "lado " + (cur >= 6 ? "B" : "A"), vol = nomEst(cas.estante).toLowerCase() + " - vol. " + cas.vol;
-  if (c) etiqueta(c.titulo, quien(c), dos(cur + 1), lado, vol);
-  else etiqueta("toca ▶", "el casete de la comunidad", "", lado, vol);
+  if (!cas) { etiqueta("lado A", est === "rebajadas" ? "cumbia rebajada" : "cumbia", est === "rebajadas"); return; }
+  etiqueta("lado " + (cur >= 6 ? "B" : "A"), nomCas(cas), cas.estante === "rebajadas");
 }
 
 function ponCasete(k) {
@@ -349,7 +349,7 @@ $("buscar").oninput = (e) => {
   let n = 0;
   K.forEach((k) => k.canciones.forEach((c, i) => {
     if ((c.titulo + " " + c.artista + " " + (c.ciudad || "")).toLowerCase().includes(q)) {
-      ol.appendChild(fila(c, "", false, nomEst(k.estante) + " Vol. " + k.vol, () => { elige(k, i, true); window.scrollTo({ top: 0, behavior: "smooth" }); })); n++;
+      ol.appendChild(fila(c, "", false, nomCas(k), () => { elige(k, i, true); window.scrollTo({ top: 0, behavior: "smooth" }); })); n++;
     }
   }));
   if (!n) ol.innerHTML = '<li class="vacio" style="display:block">Nada con eso todavía.</li>';
@@ -428,7 +428,7 @@ $("rec").onclick = () => {
   if (!grabando) {
     if (ctx.state === "suspended") ctx.resume();
     audio.pause(); chunks = []; grabando = true; t0 = performance.now();
-    etiqueta("grabando…", "tu cumbia", "REC", "lado B", "la casetera");
+    etiqueta("lado B", "grabando...", false);
     $("rec").classList.add("on"); $("resultado").hidden = true;
     relojT = setInterval(() => $("reloj").textContent = fmt((performance.now() - t0) / 1000), 250);
   } else {
@@ -437,7 +437,7 @@ $("rec").onclick = () => {
     if (wavURL) URL.revokeObjectURL(wavURL);
     wavURL = URL.createObjectURL(blob);
     $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
-    etiqueta("tu cumbia", "lista para escuchar", "", "lado B", "la casetera");
+    etiqueta("lado B", "tu cumbia", false);
   }
 };
 
