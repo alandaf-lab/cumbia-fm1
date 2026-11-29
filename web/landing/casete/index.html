@@ -29,14 +29,22 @@
   .proto { border: 1.5px dashed var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 18px; }
 
   /* el casete */
-  .deck { margin: 26px auto 0; max-width: 760px; }
+  .deck { margin: 26px auto 0; max-width: 520px; }
+  .lead-c { font-size: 19px; max-width: 640px; margin: 0 0 8px; }
+  .vols { text-align: center; margin: 20px 0 4px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 14px; }
+  .vols button { background: none; border: 0; color: var(--dim); font-family: "Casete", serif; font-size: 26px; padding: 2px 4px; }
+  .vols button.on { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+  .vols button:hover { color: var(--ink); }
+  .decl { border: 2px solid var(--ink); border-radius: 12px; padding: 12px; margin-top: 16px; }
+  .err { color: #fff; background: #000; border: 1.5px dashed #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin-top: 10px; }
+  .rep { background: none; border: 0; color: var(--dim); font-size: 13px; text-decoration: underline; padding: 0 0 0 8px; }
+  li.on .rep { color: #333; }
   #casete .c-shell { fill: #f2f2ef; stroke: #d4d4d0; } #casete .c-screw { fill: #c8c8c4; stroke: #d4d4d0; } #casete .c-screwx { stroke: #555; }
   #casete .c-paper { fill: #fff; stroke: #d4d4d0; } #casete .c-ink { fill: #111; } #casete .c-trim { stroke: #d4d4d0; }
   #casete .c-win, #casete .c-tooth, #casete .c-holes { fill: #1b1b1b; } #casete .c-luz { fill: #111; }
   #casete.negro .c-shell { fill: #141414; stroke: #2c2c2c; } #casete.negro .c-screw { fill: #3a3a3a; stroke: #2c2c2c; } #casete.negro .c-screwx { stroke: #bbb; }
   #casete.negro .c-paper { fill: #000; stroke: #2c2c2c; } #casete.negro .c-ink { fill: #fff; } #casete.negro .c-trim { stroke: #3a3a3a; }
   #casete.negro .c-win, #casete.negro .c-tooth, #casete.negro .c-holes { fill: #0a0a0a; } #casete.negro .c-luz { fill: #fff; }
-  #casete.negro .c-logo { filter: invert(1); }
   #casete { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 30px rgba(255,255,255,.06)); }
   .transport { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
   .tbtn { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--ink); background: none; color: var(--ink); display: grid; place-items: center; flex: none; }
@@ -54,11 +62,6 @@
   .estantes button.on img { filter: invert(1); }
   h3.lado { font-size: 14px; text-transform: uppercase; letter-spacing: .14em; color: var(--dim); margin: 26px 0 8px; font-weight: 700; }
   .vacio { color: var(--dim); padding: 14px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .estante { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 14px; margin-top: 10px; }
-  .lomo { flex: none; width: 56px; height: 290px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--ink); color: #000; transition: transform .15s; display: flex; align-items: center; justify-content: center; padding: 0; }
-  .lomo span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: "Casete", serif; letter-spacing: .04em; font-size: 21px; white-space: nowrap; }
-  .lomo.negro { background: #000; color: var(--ink); } .lomo.on { transform: translateY(-12px); box-shadow: 0 12px 0 -6px var(--ink); } .estante { padding-top: 16px; }
-  .lomo small { font-weight: 400; letter-spacing: .08em; }
   .buscar { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 999px; padding: 12px 18px; font: inherit; margin-top: 10px; }
   .buscar:focus { outline: none; border-color: var(--ink); }
   .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
@@ -86,7 +89,7 @@
   .panel { border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
   .panel b { display: block; margin-bottom: 6px; }
   select { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; }
-  .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #000; font-weight: 800; border: 0; padding: 12px 22px; border-radius: 999px; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #000; font-weight: 800; border: 0; padding: 12px 22px; border-radius: 999px; }
   .btn.ghost { background: none; color: var(--ink); border: 1.5px solid var(--ink); }
   .btn:disabled { opacity: .35; cursor: default; }
   .recbtn { width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--ink); background: none; display: grid; place-items: center; margin: 6px auto 10px; }
@@ -109,7 +112,7 @@
   dialog .check { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #000; font-weight: 800; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
-  @media (max-width: 720px) { .transport { flex-wrap: wrap; } .bar { flex-basis: 100%; order: 9; } .rec-grid { grid-template-columns: 1fr; } ol.lista li { grid-template-columns: 26px 1fr auto; } ol.lista .share { grid-column: 2 / 4; justify-self: start; } }
+  @media (max-width: 720px) { .transport { flex-wrap: wrap; } .bar { flex-basis: 100%; order: 9; } .rec-grid { grid-template-columns: 1fr; } ol.lista li { grid-template-columns: 26px 1fr auto; } ol.lista li > span:last-child { grid-column: 2 / 4; justify-self: start; } }
 </style>
 </head>
 <body>
@@ -119,20 +122,22 @@
 <section>
   <div class="kicker">Hecho con CUMBIA</div>
   <h2>El casete de la comunidad</h2>
-  <p class="note">Cumbias hechas en el FM-1 por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
+  <p class="lead-c">Todas estas cumbias se hicieron con <b>CUMBIA</b>, el firmware para el M-VAVE FM-1. <a href="../#instalar">Instálalo gratis</a> y haz la tuya.</p>
+  <p class="note">Por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
   <div class="proto">Prototipo: las canciones son de prueba y el botón de subir todavía no envía nada.</div>
   <div class="head-row">
     <div class="estantes" role="tablist">
       <button data-e="cumbias" class="on">Cumbias</button>
       <button data-e="rebajadas"><img src="rebajada.png" alt="">Rebajadas</button>
     </div>
-    <button class="btn" id="subeArchivo" style="margin-top:24px">Sube tu cumbia</button>
+    <div class="row" style="margin-top:24px"><a class="btn" href="#grabar">Graba tu cumbia</a><button class="btn ghost" id="subeArchivo">Sube tu cumbia</button></div>
   </div>
 
   <div class="deck">
     <svg id="casete" viewBox="0 0 1004 638" role="img" aria-label="Casete">
       <defs>
         <clipPath id="ventana"><rect x="418" y="246" width="168" height="108" rx="6"/></clipPath>
+        <filter id="inv"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/></filter>
         <g id="hub"><circle r="36" fill="#fff"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(0)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(60)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(120)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(180)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(240)"/><rect x="-4" y="-36" width="8" height="11" class="c-tooth" transform="rotate(300)"/><circle r="36" fill="none" stroke="#bbb" stroke-width="2"/></g>
       </defs>
       <!-- casete a proporción real (100.4 x 63.8 mm): blanco la cumbia, negro la rebajada (.negro) -->
@@ -170,15 +175,9 @@
     </div>
   </div>
 
+  <div class="vols"><span class="note">Escoge el volumen:</span> <span id="vols"></span></div>
   <div id="lados"></div>
-</section>
-
-<section>
-  <div class="kicker">El estante</div>
-  <h2 id="estTitulo">Cumbias</h2>
-  <p class="note">Cada casete junta hasta 12 canciones. El más nuevo es el que se sigue llenando.</p>
-  <div class="estante" id="estante"></div>
-  <input class="buscar" id="buscar" type="search" placeholder="Busca una canción o un artista, en los dos estantes">
+  <input class="buscar" id="buscar" type="search" placeholder="Busca una canción o un artista" style="margin-top:28px">
   <ol class="lista" id="resultados" style="margin-top:12px"></ol>
 </section>
 
@@ -228,9 +227,11 @@
     <div class="row"><label class="check"><input type="radio" name="como" value="fm1" checked> Directo del FM-1</label><label class="check"><input type="radio" name="como" value="daw"> Base de CUMBIA, terminada en mi DAW</label></div>
     <label>¿Es rebajada? (va al estante de rebajadas)</label>
     <div class="row"><label class="check"><input type="radio" name="reb" value="si"> Sí</label><label class="check"><input type="radio" name="reb" value="no" checked> No</label></div>
-    <label class="check" style="margin-top:16px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
+    <label class="check decl"><input type="checkbox" id="fDecl" required> <span><b>Declaro que esta canción la hice con CUMBIA en el M-VAVE FM-1.</b> Si no, se borra sin aviso.</span></label>
+    <div class="err" id="fErr" hidden></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
     <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enviar</button><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div>
-    <p class="note" style="margin-top:12px">Prototipo: todavía no se envía nada.</p>
+    <p class="note" style="margin-top:12px">Duración: de 0:45 a 4:30 las cumbias, hasta 6:30 las rebajadas. Prototipo: todavía no se envía nada.</p>
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -259,11 +260,11 @@ function fila(c, n, on, extra, alClic) {
   const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
   li.innerHTML = `<span class="n">${n}</span>
     <span><span class="t"></span>${c.daw ? '<span class="tag">terminada en DAW</span>' : ""}<br><span class="a"><span class="who"></span>${ig}${extra ? ' · <span class="ex"></span>' : ""}</span></span>
-    <span></span><button class="share">Compartir</button>`;
+    <span></span><span><button class="share">Compartir</button><button class="rep">reportar</button></span>`;
   li.querySelector(".t").textContent = c.titulo;
   li.querySelector(".who").textContent = quien(c);
   if (extra) li.querySelector(".ex").textContent = extra;
-  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } alClic(); });
+  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } if (e.target.closest(".rep")) { toast("Prototipo: aquí se reportaría"); return; } alClic(); });
   return li;
 }
 
@@ -281,19 +282,19 @@ function pintaLados() {
   });
 }
 
-function pintaEstante() {
-  $("estTitulo").textContent = nomEst(est);
-  const box = $("estante"); box.innerHTML = "";
+function pintaEstante() {   /* los volúmenes del estante, en la letra de los casetes, debajo del casete */
+  const box = $("vols"); box.innerHTML = "";
   deEstante(est).forEach((k) => {
-    const b = document.createElement("button"); b.className = "lomo" + (k.estante === "rebajadas" ? " negro" : "") + (k === cas ? " on" : "");
-    b.innerHTML = `<span>${nomCas(k)}</span>`;
-    b.onclick = () => { ponCasete(k); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    const b = document.createElement("button"); b.className = k === cas ? "on" : "";
+    b.textContent = "vol. " + k.vol;
+    b.onclick = () => ponCasete(k);
     box.appendChild(b);
   });
   document.querySelectorAll(".estantes button").forEach((x) => x.classList.toggle("on", x.dataset.e === est));
 }
 
-function etiqueta(lado, vol, negro) { $("lado").textContent = lado; $("volTxt").textContent = vol; $("casete").classList.toggle("negro", !!negro); }
+function etiqueta(lado, vol, negro) { $("lado").textContent = lado; $("volTxt").textContent = vol; $("casete").classList.toggle("negro", !!negro);
+  const lg = document.querySelector("#casete .c-logo"); if (negro) lg.setAttribute("filter", "url(#inv)"); else lg.removeAttribute("filter"); }
 function etiquetaCasete() {
   if (!cas) { etiqueta("lado A", est === "rebajadas" ? "cumbia rebajada" : "cumbia", est === "rebajadas"); return; }
   etiqueta("lado " + (cur >= 6 ? "B" : "A"), nomCas(cas), cas.estante === "rebajadas");
@@ -420,6 +421,7 @@ $("rec").onclick = () => {
   } else {
     grabando = false; clearInterval(relojT); $("rec").classList.remove("on");
     const blob = wav(chunks, ctx.sampleRate);
+    grabadaSeg = chunks.reduce((n, b) => n + b.length, 0) / 2 / ctx.sampleRate;
     if (wavURL) URL.revokeObjectURL(wavURL);
     wavURL = URL.createObjectURL(blob);
     $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
@@ -437,10 +439,25 @@ function wav(chs, rate) {
   return new Blob([buf], { type: "audio/wav" });
 }
 
-function abreForma(conArchivo) { $("fArchivoBox").hidden = !conArchivo; $("fArchivo").required = conArchivo; $("forma").showModal(); }
+function abreForma(conArchivo) { $("fErr").hidden = true; $("fArchivoBox").hidden = !conArchivo; $("fArchivo").required = conArchivo; $("forma").showModal(); }
 $("subir").onclick = () => abreForma(false);
 $("subeArchivo").onclick = () => abreForma(true);
-$("formaF").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "ok") toast("Prototipo: aquí se enviaría tu cumbia"); });
+let grabadaSeg = 0;
+function durArchivo(f) { return new Promise((ok) => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => { ok(a.duration); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(NaN); a.src = URL.createObjectURL(f); }); }
+$("formaF").addEventListener("submit", async (e) => {
+  if (!e.submitter || e.submitter.value !== "ok") return;
+  e.preventDefault();
+  const reb = document.querySelector('input[name=reb]:checked').value === "si", max = reb ? 390 : 270;
+  let d = grabadaSeg;
+  if (!$("fArchivoBox").hidden) { const f = $("fArchivo").files[0]; d = f ? await durArchivo(f) : NaN; }
+  const err = $("fErr");
+  if (!(d >= 45 && d <= max)) {
+    err.hidden = false;
+    err.textContent = isNaN(d) ? "No pude leer la duración del audio." : "Dura " + fmt(d) + ": " + (d < 45 ? "lo mínimo son 0:45." : (reb ? "las rebajadas van hasta 6:30." : "las cumbias van hasta 4:30. Si es rebajada, márcalo arriba."));
+    return;
+  }
+  err.hidden = true; $("forma").close(); toast("Prototipo: aquí se enviaría tu cumbia");
+});
 
 /* la liga compartida: ?c=id abre esa canción; ?e=rebajadas abre directo ese estante (&v=N un volumen) */
 (() => {
