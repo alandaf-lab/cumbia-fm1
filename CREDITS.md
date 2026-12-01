@@ -1,5 +1,9 @@
 # Credits
 
+**CUMBIA** is Alan Daf's: the cumbia generator, interface, graphics (dancers, logo, icons), shouts and web pages. It is a fork of Felucca and keeps everything below.
+
+## Felucca
+
 Felucca is Leo Kuroshita's ([@kurogedelic](https://github.com/kurogedelic), [Hügelton Instruments](https://hugelton.com)). It uses and
 thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICENSING.md](LICENSING.md) and [LICENSES/](LICENSES/)).
 
