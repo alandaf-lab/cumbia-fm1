@@ -1,0 +1,13 @@
+# El plan gratis de Supabase pausa el proyecto tras una semana sin uso: cada 3 días se le pregunta algo al casete
+name: despierta el casete
+on:
+  schedule:
+    - cron: "17 15 */3 * *"
+  workflow_dispatch:
+jobs:
+  toque:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS "https://gxjwcskttozjtajecmmy.supabase.co/rest/v1/canciones?select=id&limit=1" \
+            -H "apikey: sb_publishable_ELQEh6hjFDhWs-BMb3-xvQ_POb6mYM2" -o /dev/null -w "%{http_code}\n"
