@@ -20,7 +20,20 @@
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
   header { border-bottom: 1px solid var(--line); }
   header .wrap { display: flex; align-items: center; gap: 16px; height: 58px; }
-  header img { height: 30px; filter: invert(1); }
+  header img { height: 30px; display: block; }
+  .nav { justify-content: space-between; }
+  .nav nav { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+  .nav nav a { text-decoration: none; font-size: 15px; white-space: nowrap; }
+  .nav .nav-main { font-weight: 800; }
+  .nav .nav-main.on { border-bottom: 2px solid var(--ink); padding-bottom: 2px; }
+  .nav .nav-sec { color: var(--dim); } .nav .nav-sec:hover { color: var(--ink); }
+  .nav-mas { display: none; position: relative; }
+  .nav-mas summary { list-style: none; cursor: pointer; font-size: 15px; color: var(--dim); }
+  .nav-mas summary::-webkit-details-marker { display: none; }
+  .nav-mas[open] > a { display: block; }
+  .nav-mas > a { display: none; position: absolute; right: 0; width: 170px; color: var(--ink); background: #000; border: 1px solid var(--line); padding: 10px 16px; white-space: nowrap; text-decoration: none; z-index: 5; }
+  .nav-mas > a:nth-of-type(1) { top: 30px; } .nav-mas > a:nth-of-type(2) { top: 72px; } .nav-mas > a:nth-of-type(3) { top: 114px; }
+  @media (max-width: 720px) { .nav .nav-sec { display: none; } .nav-mas { display: block; } .nav nav { gap: 14px; } .nav nav a { font-size: 14px; } }
   header span { color: var(--dim); font-size: 15px; }
   section { padding: 44px 0; border-bottom: 1px solid var(--line); }
   h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -.01em; line-height: 1.1; margin: 0 0 10px; }
@@ -118,7 +131,19 @@
 </style>
 </head>
 <body>
-<header><div class="wrap"><img src="../img/logo.png" alt="CUMBIA" style="filter:none"><span>pocketcumbia · El puente del papa</span></div></header>
+<header><div class="wrap nav">
+  <a href="../" class="nav-logo" aria-label="Página principal de CUMBIA"><img src="../img/logo.png" alt="CUMBIA" style="filter:none"></a>
+  <nav>
+    <a class="nav-main" href="../#instalar">Instalar</a>
+    <a class="nav-main on" href="./" aria-current="page">El puente del papa</a>
+    <a class="nav-sec" href="../play/">Tócalo aquí</a>
+    <a class="nav-sec" href="../#uso">Cómo se usa</a>
+    <a class="nav-sec" href="../#historia">Historia</a>
+  </nav>
+  <details class="nav-mas"><summary aria-label="Más">Más</summary>
+    <a href="../play/">Tócalo aquí</a><a href="../#uso">Cómo se usa</a><a href="../#historia">Historia</a>
+  </details>
+</div></header>
 
 <main class="wrap">
 <section>
