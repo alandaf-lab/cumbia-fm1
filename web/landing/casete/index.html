@@ -400,7 +400,8 @@ requestAnimationFrame(anima);
 
 /* la grabadora: el audio del FM-1 por USB, tal cual (sin cancelación de eco, sin supresión de ruido, sin control de volumen) */
 if (!window.chrome) $("noChrome").hidden = false;
-const SILENCIO = 0.01;   /* pico por debajo de -40 dB: no llegó audio */
+const SILENCIO = 0.01, ARRANQUE = 0.02;   /* la casetera arranca sola cuando llega sonido (-34 dB) */
+let sonando = false, previo = null, tArm = 0;   /* pico por debajo de -40 dB: no llegó audio */
 let ctx, src, stream, proc, chunks = [], t0 = 0, relojT = 0, wavURL = null;
 
 async function abre(id) {
@@ -418,7 +419,12 @@ async function abre(id) {
       let pl = 0, pr = 0;
       for (let i = 0; i < l.length; i++) { pl = Math.max(pl, Math.abs(l[i])); pr = Math.max(pr, Math.abs(r[i])); }
       vu(pl, pr);
-      if (grabando) { const b = new Int16Array(l.length * 2); for (let i = 0; i < l.length; i++) { b[2 * i] = Math.max(-1, Math.min(1, l[i])) * 32767; b[2 * i + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; } chunks.push(b); }
+      if (grabando) {
+        const b = new Int16Array(l.length * 2); for (let i = 0; i < l.length; i++) { b[2 * i] = Math.max(-1, Math.min(1, l[i])) * 32767; b[2 * i + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }
+        if (sonando) chunks.push(b);
+        else if (Math.max(pl, pr) >= ARRANQUE) { sonando = true; t0 = performance.now(); if (previo) chunks.push(previo); chunks.push(b); }   /* arranca con el primer golpe */
+        else previo = b;
+      }
     };
     const mudo = ctx.createGain(); mudo.gain.value = 0; proc.connect(mudo); mudo.connect(ctx.destination);
   }
@@ -448,28 +454,43 @@ $("entrada").onchange = (e) => abre(e.target.value).catch(() => toast("No se pud
 $("rec").onclick = () => {
   if (!grabando) {
     if (ctx.state === "suspended") ctx.resume();
-    audio.pause(); chunks = []; grabando = true; t0 = performance.now();
-    etiqueta("lado B", "grabando...", false);
+    audio.pause(); chunks = []; previo = null; sonando = false; grabando = true; tArm = performance.now();
+    etiqueta("lado B", "esperando sonido...", false);
     $("rec").classList.add("on"); $("resultado").hidden = true;
-    picoRec = 0; $("silencio").hidden = true;
+    picoRec = 0; $("silencio").hidden = true; $("reloj").textContent = "0:00";
     relojT = setInterval(() => {
-      const t = (performance.now() - t0) / 1000; $("reloj").textContent = fmt(t);
-      if (t > 3 && picoRec < SILENCIO) { $("silencio").hidden = false; $("silencio").textContent = "No está llegando sonido. Revisa que en la lista de arriba esté escogido tu FM-1 y que esté sonando."; }
-      else $("silencio").hidden = true;
+      if (sonando) { $("reloj").textContent = fmt((performance.now() - t0) / 1000); $("silencio").hidden = true; etiqueta("lado B", "grabando...", false); return; }
+      const espera = (performance.now() - tArm) / 1000;
+      $("silencio").hidden = false;
+      $("silencio").textContent = espera < 3 ? "Lista. Dale PLAY al FM-1: la grabación arranca sola con el primer sonido."
+        : "No está llegando sonido. Revisa que en la lista de arriba esté escogido tu FM-1 y que esté sonando.";
     }, 250);
   } else {
     grabando = false; clearInterval(relojT); $("rec").classList.remove("on");
+    if (!sonando || picoRec < SILENCIO) {          /* no llegó nada: casi siempre es que se escogió otra entrada */
+      $("resultado").hidden = true; $("silencio").hidden = false;
+      $("silencio").textContent = "No se grabó nada: no llegó sonido. Casi siempre es porque en la lista está escogida otra entrada (tu interfaz o el micrófono) y no el FM-1. Escoge el FM-1 y vuelve a grabar.";
+      etiqueta("lado B", "tu cumbia", false); return;
+    }
+    chunks = recortaFinal(chunks, ctx.sampleRate);    /* el silencio del final se va; quedan 0.5 s de aire */
     const blob = wav(chunks, ctx.sampleRate);
     grabadaSeg = chunks.reduce((n, b) => n + b.length, 0) / 2 / ctx.sampleRate;
+    $("reloj").textContent = fmt(grabadaSeg);
     if (wavURL) URL.revokeObjectURL(wavURL);
     wavURL = URL.createObjectURL(blob);
     $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
-    const mudo = picoRec < SILENCIO;          /* grabó silencio: casi siempre es que se escogió otra entrada */
-    $("subir").hidden = mudo; $("silencio").hidden = !mudo;
-    if (mudo) $("silencio").textContent = "La grabación quedó en silencio, así que no se puede subir. Casi siempre es porque en la lista está escogida otra entrada (tu interfaz o el micrófono) y no el FM-1. Escoge el FM-1 y vuelve a grabar.";
+    $("subir").hidden = false; $("silencio").hidden = true;
     etiqueta("lado B", "tu cumbia", false);
   }
 };
+
+function recortaFinal(chs, rate) {
+  const all = new Int16Array(chs.reduce((n, b) => n + b.length, 0)); let o = 0; for (const b of chs) { all.set(b, o); o += b.length; }
+  const lim = Math.round(SILENCIO * 32767); let fin = all.length - 1;
+  while (fin > 0 && Math.abs(all[fin]) < lim) fin--;
+  const keep = Math.min(all.length, (Math.floor(fin / 2) + Math.round(rate * 0.5)) * 2);
+  return [all.subarray(0, keep)];
+}
 
 function wav(chs, rate) {
   const n = chs.reduce((s, b) => s + b.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -490,12 +511,15 @@ $("formaF").addEventListener("submit", async (e) => {
   if (!e.submitter || e.submitter.value !== "ok") return;
   e.preventDefault();
   const reb = document.querySelector('input[name=reb]:checked').value === "si", max = reb ? 390 : 270;
-  let d = grabadaSeg;
-  if (!$("fArchivoBox").hidden) { const f = $("fArchivo").files[0]; d = f ? await durArchivo(f) : NaN; }
+  let d = grabadaSeg, bufArch = null;
+  if (!$("fArchivoBox").hidden) {
+    const f = $("fArchivo").files[0]; d = NaN;
+    if (f) { try { const ac = new AudioContext(); bufArch = recortaBuf(await ac.decodeAudioData(await f.arrayBuffer()), ac); ac.close(); d = bufArch ? bufArch.duration : 0; } catch (x) {} }
+  }
   const err = $("fErr");
   if (!(d >= 45 && d <= max)) {
     err.hidden = false;
-    err.textContent = isNaN(d) ? "No pude leer la duración del audio." : "Dura " + fmt(d) + ": " + (d < 45 ? "lo mínimo son 0:45." : (reb ? "las rebajadas van hasta 6:30." : "las cumbias van hasta 4:30. Si es rebajada, márcalo arriba."));
+    err.textContent = d === 0 ? "Ese archivo está en silencio: revisa que sea el bueno." : isNaN(d) ? "No pude leer la duración del audio." : "Dura " + fmt(d) + ": " + (d < 45 ? "lo mínimo son 0:45." : (reb ? "las rebajadas van hasta 6:30." : "las cumbias van hasta 4:30. Si es rebajada, márcalo arriba."));
     return;
   }
   err.hidden = true;
@@ -506,12 +530,8 @@ $("formaF").addEventListener("submit", async (e) => {
     if ($("fArchivoBox").hidden) { estado("Comprimiendo tu grabación…"); mp3 = await aMp3Pcm(chunks, ctx.sampleRate); }
     else {
       const f = $("fArchivo").files[0];
-      estado("Revisando tu canción…");
-      const ac = new AudioContext(), buf = await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
-      let pk = 0; for (let ch = 0; ch < buf.numberOfChannels; ch++) { const x = buf.getChannelData(ch); for (let i = 0; i < x.length; i += 7) pk = Math.max(pk, Math.abs(x[i])); }
-      if (pk < SILENCIO) throw new Error("Ese archivo está en silencio: revisa que sea el bueno.");
-      if (/\.mp3$/i.test(f.name) || f.type === "audio/mpeg") mp3 = f;
-      else { estado("Comprimiendo tu canción…"); mp3 = await aMp3Buf(buf); }
+      if (!bufArch) throw new Error("Ese archivo está en silencio: revisa que sea el bueno.");
+      estado("Comprimiendo tu canción…"); mp3 = await aMp3Buf(bufArch);
     }
     if (mp3.size > 15 * 1024 * 1024) throw new Error("El archivo pesa más de 15 MB.");
     estado("Subiendo…");
@@ -548,6 +568,18 @@ function aMp3Pcm(chs, rate) {
   const n = chs.reduce((s, b) => s + b.length, 0) / 2, L = new Int16Array(n), R = new Int16Array(n);
   let o = 0; for (const b of chs) for (let i = 0; i < b.length; i += 2) { L[o] = b[i]; R[o++] = b[i + 1]; }
   return codifica(L, R, rate);
+}
+/* quita el silencio del inicio y del final de un archivo (deja 0.5 s); null si todo es silencio */
+function recortaBuf(buf, ac) {
+  const n = buf.length, chs = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+  const fuerte = (i) => chs.some((x) => Math.abs(x[i]) >= SILENCIO);
+  let a = 0; while (a < n && !fuerte(a)) a++;
+  if (a >= n) return null;
+  let z = n - 1; while (z > a && !fuerte(z)) z--;
+  const m = Math.round(buf.sampleRate * 0.5); a = Math.max(0, a - m); z = Math.min(n, z + m);
+  const out = ac.createBuffer(buf.numberOfChannels, z - a, buf.sampleRate);
+  chs.forEach((x, c) => out.copyToChannel(x.subarray(a, z), c));
+  return out;
 }
 async function aMp3Buf(buf) {
   const a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a;
