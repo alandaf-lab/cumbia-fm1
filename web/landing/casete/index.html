@@ -30,6 +30,8 @@
 
   /* el casete */
   .deck { margin: 26px auto 0; max-width: 520px; }
+  .banner { display: block; width: 100%; height: auto; margin: -20px 0 26px; }
+  @media (max-width: 720px) { .banner { width: calc(100% + 40px); max-width: none; margin: -44px -20px 20px; } }
   .lead-c { font-size: 19px; max-width: 640px; margin: 0 0 8px; }
   .vols { text-align: center; margin: 20px 0 4px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 14px; }
   .vols button { background: none; border: 0; color: var(--dim); font-family: "Casete", serif; font-size: 26px; padding: 2px 4px; }
@@ -120,6 +122,7 @@
 
 <main class="wrap">
 <section>
+  <img class="banner" src="puente.png" alt="El puente del papa, en Monterrey" width="1758" height="352">
   <div class="kicker">Hecho con CUMBIA</div>
   <h2>El puente del papa</h2>
   <p class="lead-c">Todas estas cumbias se hicieron con <b>CUMBIA</b>, el firmware para el M-VAVE FM-1. <a href="../#instalar">Instálalo gratis</a> y haz la tuya.</p>
