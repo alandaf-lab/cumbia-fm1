@@ -18,6 +18,17 @@
   header.top { position: sticky; top: 0; z-index: 5; background: rgba(0,0,0,.92); border-bottom: 1px solid var(--line); }
   header.top .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
   header.top img { height: 34px; width: auto; }
+  @font-face { font-family: "Casete"; src: url("casete/fonts/old-london.ttf") format("truetype"); font-display: swap; }
+  header.top .nav-puente { color: #fff; font-weight: 800; }
+  a.puente { display: block; background: #fff; color: #000; text-decoration: none; }
+  a.puente .wrap { display: flex; align-items: center; gap: 16px; padding-top: 7px; padding-bottom: 7px; }
+  a.puente img { height: 44px; width: auto; flex: none; margin: -3px 0; }
+  a.puente .puente-t { flex: 1; line-height: 1.25; }
+  a.puente b { font-family: "Casete", serif; font-weight: 400; font-size: 25px; margin-right: 12px; }
+  a.puente .puente-t span { font-size: 15px; }
+  a.puente .puente-btn { flex: none; background: #000; color: #fff; font-weight: 800; border-radius: 999px; padding: 5px 16px; font-size: 15px; }
+  a.puente:hover .puente-btn { background: #333; }
+  @media (max-width: 720px) { a.puente .wrap { gap: 12px; } a.puente img { height: 40px; } a.puente b { display: block; font-size: 22px; } a.puente .puente-t span { font-size: 13px; } a.puente .puente-btn { display: none; } }
   nav { display: flex; gap: 18px; flex: 1; font-size: 15px; }
   nav a { text-decoration: none; color: var(--dim); }
   nav a:hover { color: var(--ink); }
@@ -84,9 +95,20 @@
     <a href="#uso"><span lang="es">Cómo se usa</span><span lang="en">How to play</span></a>
     <a href="#producir"><span lang="es">Producir</span><span lang="en">Produce</span></a>
     <a href="play/"><span lang="es">Tócalo aquí</span><span lang="en">Play it here</span></a>
+    <a class="nav-puente" href="casete/">El puente del papa</a>
   </nav>
   <button class="lang" id="lang" type="button">EN</button>
 </div></header>
+
+<a class="puente" href="casete/"><div class="wrap">
+  <img src="img/casete_mini.png" alt="" width="120" height="76">
+  <div class="puente-t">
+    <b>El puente del papa</b>
+    <span lang="es">Graba y publica tu cumbia hecha con CUMBIA. Escucha las de toda la comunidad.</span>
+    <span lang="en">Record and share your cumbia made with CUMBIA. Listen to the whole community's.</span>
+  </div>
+  <span class="puente-btn"><span lang="es">Entra</span><span lang="en">Enter</span> →</span>
+</div></a>
 
 <section><div class="wrap hero">
   <div>
