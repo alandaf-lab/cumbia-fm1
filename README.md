@@ -8,10 +8,11 @@
 
 ## Install / Instalar
 
-Connect your FM-1 by USB and use the installer at **[alandaf-lab.github.io/cumbia-fm1](https://alandaf-lab.github.io/cumbia-fm1/)** in Chrome or Edge on a computer. It installs the firmware, the device restarts, and then it loads the sounds. The installer also offers the way back to the official M-VAVE firmware (V15 or V16).
+Connect your FM-1 by USB and use the installer at **[pocketcumbia.com](https://pocketcumbia.com/)** in Chrome or Edge on a computer. It installs the firmware, the device restarts, and then it loads the sounds. The installer also offers the way back to the official M-VAVE firmware (V15 or V16).
 
-- [Web page, manual and history](https://alandaf-lab.github.io/cumbia-fm1/) (Spanish / English)
-- [Play it in the browser](https://alandaf-lab.github.io/cumbia-fm1/play/)
+- [Web page, manual and history](https://pocketcumbia.com/) (Spanish / English)
+- [Play it in the browser](https://pocketcumbia.com/play/)
+- [El puente del papa](https://pocketcumbia.com/puente/): cumbias made with CUMBIA by the community; record and share yours
 - [Releases](https://github.com/alandaf-lab/cumbia-fm1/releases)
 - [Building from source](BUILDING.md)
 
