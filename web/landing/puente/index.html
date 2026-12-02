@@ -98,6 +98,9 @@
   ol.lista li.on .a { color: #333; }
   ol.lista .reb { width: 30px; height: 30px; }
   ol.lista li.on .reb { filter: invert(1); }
+  .cumbion { border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 5px 12px; font-size: 14px; margin-right: 6px; white-space: nowrap; }
+  .cumbion.si { background: var(--ink); color: #000; border-color: var(--ink); }
+  li.on .cumbion.si { background: #000; color: #fff; border-color: #000; }
   .share { border: 1.5px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 5px 12px; font-size: 14px; }
 
   /* la grabadora */
@@ -324,11 +327,11 @@ function fila(c, n, on, extra, alClic) {
   const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
   li.innerHTML = `<span class="n">${n}</span>
     <span><span class="t"></span>${c.daw ? '<span class="tag">' + T("terminada en DAW", "finished in a DAW") + '</span>' : ""}<br><span class="a"><span class="who"></span>${ig}${extra ? ' · <span class="ex"></span>' : ""}</span></span>
-    <span></span><span><button class="share">${T("Compartir", "Share")}</button><button class="rep">${T("reportar", "report")}</button></span>`;
+    <span></span><span><button class="cumbion${yaVote(c) ? " si" : ""}">${yaVote(c) ? "♥" : "♡"} ¡Cumbión!</button><button class="share">${T("Compartir", "Share")}</button><button class="rep">${T("reportar", "report")}</button></span>`;
   li.querySelector(".t").textContent = c.titulo;
   li.querySelector(".who").textContent = quien(c);
   if (extra) li.querySelector(".ex").textContent = extra;
-  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".share")) { comparte(c); return; } if (e.target.closest(".rep")) { reporta(c); return; } alClic(); });
+  li.addEventListener("click", (e) => { if (e.target.closest("a")) return; if (e.target.closest(".cumbion")) { vota(c, e.target.closest(".cumbion")); return; } if (e.target.closest(".share")) { comparte(c); return; } if (e.target.closest(".rep")) { reporta(c); return; } alClic(); });
   return li;
 }
 
@@ -406,6 +409,16 @@ $("buscar").oninput = (e) => {
   }));
   if (!n) ol.innerHTML = '<li class="vacio" style="display:block">' + T("Nada con eso todavía.", "Nothing like that yet.") + '</li>';
 };
+
+/* ¡Cumbión!: un voto por canción; el número no se muestra a nadie, solo sirve para armar los recopilatorios */
+let VOTOS = new Set(); try { VOTOS = new Set(JSON.parse(localStorage.getItem("cumbia-votos") || "[]")); } catch (e) {}
+const yaVote = (c) => VOTOS.has(c.id);
+async function vota(c, b) {
+  if (yaVote(c)) { toast(T("Ya le diste cumbión a esta", "You already gave this one a cumbión")); return; }
+  if (sb) { const { error } = await sb.rpc("cumbion", { cancion_id: c.id }); if (error) { toast(T("No se pudo, intenta otra vez", "Didn't work, try again")); return; } }
+  VOTOS.add(c.id); try { localStorage.setItem("cumbia-votos", JSON.stringify([...VOTOS])); } catch (e) {}
+  b.classList.add("si"); b.textContent = "♥ ¡Cumbión!"; toast("¡Cumbión! ♥");
+}
 
 async function reporta(c) {
   if (!confirm(T("¿Reportar \"" + c.titulo + "\"? Si varias personas la reportan, se oculta hasta que se revise.", "Report \"" + c.titulo + "\"? If several people report it, it gets hidden until it's reviewed."))) return;

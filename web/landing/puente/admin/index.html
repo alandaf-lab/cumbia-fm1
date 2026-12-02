@@ -49,6 +49,7 @@
       <button data-f="todas" class="on">Todas</button>
       <button data-f="reportadas">Reportadas</button>
       <button data-f="ocultas">Ocultas</button>
+      <button data-f="cumbiones">Más cumbiones</button>
       <button id="salir" style="margin-left:auto">Salir</button>
     </div>
     <div id="lista"></div>
@@ -62,7 +63,7 @@ const $ = (id) => document.getElementById(id);
 const SB_URL = "https://gxjwcskttozjtajecmmy.supabase.co", SB_KEY = "sb_publishable_ELQEh6hjFDhWs-BMb3-xvQ_POb6mYM2";
 const sb = window.supabase.createClient(SB_URL, SB_KEY);
 const urlAudio = (a) => /^https?:/.test(a) ? a : SB_URL + "/storage/v1/object/public/canciones/" + a;
-let filas = [], filtro = "todas";
+let filas = [], filtro = "todas", votos = new Map();
 const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
 
 $("login").onsubmit = async (e) => {
@@ -80,7 +81,10 @@ async function entra() {
   $("login").hidden = true; $("panel").hidden = false;
   const { data, error } = await sb.from("canciones").select("*").order("creada", { ascending: false });
   if (error) { $("lista").textContent = "Error: " + error.message; return; }
-  filas = data; pinta(); cifras();
+  filas = data;
+  const vv = await sb.from("votos").select("cancion");   /* ¡Cumbión!: solo el admin ve los números */
+  if (!vv.error) for (const x of vv.data) votos.set(x.cancion, (votos.get(x.cancion) || 0) + 1);
+  pinta(); cifras();
   const id = new URLSearchParams(location.search).get("borrar");          /* liga directa desde el aviso */
   if (id) { const el = document.getElementById("c-" + id); if (el) el.scrollIntoView({ block: "center" }); }
 }
@@ -94,17 +98,19 @@ async function cifras() {
   $("cifras").innerHTML = caja(ins, "instalaciones") + caja(ins30, "instalaciones, últimos 30 días")
     + caja(filas.length, "canciones en el puente") + caja(n((r) => r.estante === "rebajadas"), "rebajadas")
     + caja(n((r) => r.origen === "grabada"), "grabadas en la página") + caja(n((r) => r.origen === "archivo"), "subidas como archivo")
+    + caja([...votos.values()].reduce((a, b) => a + b, 0), "¡cumbión! en total")
     + caja(new Set(filas.map((r) => r.artista.trim().toLowerCase())).size, "artistas");
 }
 
 function pinta() {
   const box = $("lista"); box.innerHTML = "";
-  const v = filas.filter((r) => filtro === "todas" || (filtro === "reportadas" ? r.reportes > 0 : r.oculta));
+  const v = filtro === "cumbiones" ? [...filas].sort((a, b) => (votos.get(b.id) || 0) - (votos.get(a.id) || 0))
+    : filas.filter((r) => filtro === "todas" || (filtro === "reportadas" ? r.reportes > 0 : r.oculta));
   if (!v.length) { box.innerHTML = '<p class="dim">Nada por aquí.</p>'; return; }
   for (const r of v) {
     const d = document.createElement("div"); d.className = "c" + (r.oculta ? " oculta" : ""); d.id = "c-" + r.id;
     d.innerHTML = `<div><span class="t"></span>${r.estante === "rebajadas" ? '<span class="tag">rebajada</span>' : ""}${r.daw ? '<span class="tag">DAW</span>' : ""}${r.oculta ? '<span class="tag">oculta</span>' : ""}</div>
-      <div class="dim"><span class="who"></span> · vol. ${r.vol}, pista ${r.pista} · ${fmt(r.duracion)} · ${new Date(r.creada).toLocaleString("es-MX")}${r.reportes ? " · reportes: " + r.reportes : ""}</div>
+      <div class="dim"><span class="who"></span> · vol. ${r.vol}, pista ${r.pista} · ${fmt(r.duracion)} · ${new Date(r.creada).toLocaleString("es-MX")}${r.reportes ? " · reportes: " + r.reportes : ""} · ♥ ${votos.get(r.id) || 0}</div>
       <audio controls preload="none"></audio>
       <div class="acc"><button class="borrar">Borrar</button><button class="ocultar">${r.oculta ? "Mostrar" : "Ocultar"}</button></div>`;
     d.querySelector(".t").textContent = r.titulo;
