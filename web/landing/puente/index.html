@@ -8,6 +8,8 @@
   :root { --ink: #fff; --dim: #8a8a8a; --line: #2a2a2a; --bg: #000; --shell: #f3f3f1; --paper: #fff; --tinta: #111; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  html[lang="es"] [lang="en"], html[lang="en"] [lang="es"] { display: none !important; }
+  .lang { border: 1px solid var(--ink); background: none; color: var(--ink); font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 999px; cursor: pointer; flex: none; }
   /* la letra de los casetes: Old London (Typographer Mediengestaltung). Solo en lo nuestro: la etiqueta y los lomos */
   @font-face { font-family: "Casete"; src: url("fonts/old-london.ttf") format("truetype"); font-display: swap; }
   .faith { font-family: "Casete", ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
@@ -122,7 +124,7 @@
   dialog { background: #000; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 16px; padding: 22px; width: min(480px, 92vw); }
   dialog::backdrop { background: rgba(0,0,0,.75); }
   dialog label { display: block; font-size: 14px; color: var(--dim); margin: 12px 0 4px; }
-  dialog input[type=text] { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
+  dialog input[type=text], dialog input[type=email] { width: 100%; background: #000; color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
   dialog .check { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; }
   .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #000; font-weight: 800; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
@@ -131,32 +133,35 @@
 </head>
 <body>
 <header><div class="wrap nav">
-  <a href="../" class="nav-logo" aria-label="Página principal de CUMBIA"><img src="../img/logo.png" alt="CUMBIA" style="filter:none"></a>
+  <a href="../" class="nav-logo" aria-label="CUMBIA"><img src="../img/logo.png" alt="CUMBIA" style="filter:none"></a>
   <nav>
-    <a class="nav-main" href="../#instalar">Instalar</a>
+    <a class="nav-main" href="../#instalar"><span lang="es">Instalar</span><span lang="en">Install</span></a>
     <a class="nav-main on" href="./" aria-current="page">El puente del papa</a>
-    <a class="nav-sec" href="../play/">Tócalo aquí</a>
-    <a class="nav-sec" href="../#uso">Cómo se usa</a>
-    <a class="nav-sec" href="../#historia">Historia</a>
+    <a class="nav-sec" href="../play/"><span lang="es">Tócalo aquí</span><span lang="en">Play it here</span></a>
+    <a class="nav-sec" href="../#uso"><span lang="es">Cómo se usa</span><span lang="en">How to play</span></a>
+    <a class="nav-sec" href="../#historia"><span lang="es">Historia</span><span lang="en">History</span></a>
   </nav>
-  <details class="nav-mas"><summary aria-label="Más">Más</summary>
-    <a href="../play/">Tócalo aquí</a><a href="../#uso">Cómo se usa</a><a href="../#historia">Historia</a>
+  <details class="nav-mas"><summary><span lang="es">Más</span><span lang="en">More</span></summary>
+    <a href="../play/"><span lang="es">Tócalo aquí</span><span lang="en">Play it here</span></a><a href="../#uso"><span lang="es">Cómo se usa</span><span lang="en">How to play</span></a><a href="../#historia"><span lang="es">Historia</span><span lang="en">History</span></a>
   </details>
+  <button class="lang" id="lang" type="button">EN</button>
 </div></header>
 
 <main class="wrap">
 <section>
   <img class="banner" src="puente.png" alt="El puente del papa, en Monterrey" width="1758" height="352">
-  <div class="kicker">Hecho con CUMBIA</div>
+  <div class="kicker"><span lang="es">Hecho con CUMBIA</span><span lang="en">Made with CUMBIA</span></div>
   <h2>El puente del papa</h2>
-  <p class="lead-c">Todas estas cumbias se hicieron con <b>CUMBIA</b>, el firmware para el M-VAVE FM-1. <a href="../#instalar">Instálalo gratis</a> y haz la tuya.</p>
-  <p class="note">Por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
+  <p class="lead-c" lang="es">Todas estas cumbias se hicieron con <b>CUMBIA</b>, el firmware para el M-VAVE FM-1. <a href="../#instalar">Instálalo gratis</a> y haz la tuya.</p>
+  <p class="lead-c" lang="en">Every cumbia here was made with <b>CUMBIA</b>, the firmware for the M-VAVE FM-1. <a href="../#instalar">Install it for free</a> and make yours.</p>
+  <p class="note" lang="es">Por quien sea, de donde sea. Sin algoritmo y sin contadores: aquí todas suenan igual.</p>
+  <p class="note" lang="en">By anyone, from anywhere. No algorithm and no play counts: here they all sound the same.</p>
   <div class="head-row">
     <div class="estantes" role="tablist">
-      <button data-e="cumbias" class="on">Cumbias</button>
-      <button data-e="rebajadas"><img src="rebajada.png" alt="">Rebajadas</button>
+      <button data-e="cumbias" class="on"><span lang="es">Cumbias</span><span lang="en">Cumbias</span></button>
+      <button data-e="rebajadas"><img src="rebajada.png" alt=""><span lang="es">Rebajadas</span><span lang="en">Rebajadas</span></button>
     </div>
-    <div class="row" style="margin-top:24px"><a class="btn" href="#grabar">Graba tu cumbia</a><button class="btn ghost" id="subeArchivo">Sube tu cumbia</button></div>
+    <div class="row" style="margin-top:24px"><a class="btn" href="#grabar"><span lang="es">Graba tu cumbia</span><span lang="en">Record your cumbia</span></a><button class="btn ghost" id="subeArchivo"><span lang="es">Sube tu cumbia</span><span lang="en">Upload your cumbia</span></button></div>
   </div>
 
   <div class="deck">
@@ -201,36 +206,37 @@
     </div>
   </div>
 
-  <div class="vols"><span class="note">Escoge el volumen:</span> <span id="vols"></span></div>
+  <div class="vols"><span class="note"><span lang="es">Escoge el volumen:</span><span lang="en">Pick a volume:</span></span> <span id="vols"></span></div>
   <div id="lados"></div>
-  <input class="buscar" id="buscar" type="search" placeholder="Busca una canción o un artista" style="margin-top:28px">
+  <input class="buscar" id="buscar" type="search" placeholder="Busca una canción o un artista" data-en="Search for a song or an artist" style="margin-top:28px">
   <ol class="lista" id="resultados" style="margin-top:12px"></ol>
 </section>
 
 <section id="grabar">
-  <div class="kicker">La casetera</div>
-  <h2>Graba tu cumbia</h2>
-  <p class="note">Conecta tu FM-1 a la computadora por USB y toca: todo lo que suene (gritos, efectos, rebajada, tu acordeón) queda grabado tal cual. Por ahora funciona en Chrome en computadora.</p>
-  <div class="proto" id="noChrome" hidden>Este navegador no es Chrome: puede que la grabadora no funcione. Ábrela en Chrome en tu computadora.</div>
+  <div class="kicker"><span lang="es">La casetera</span><span lang="en">The tape deck</span></div>
+  <h2 lang="es">Graba tu cumbia</h2><h2 lang="en">Record your cumbia</h2>
+  <p class="note" lang="es">Conecta tu FM-1 a la computadora por USB y toca: todo lo que suene (gritos, efectos, rebajada, tu acordeón) queda grabado tal cual. Por ahora funciona en Chrome en computadora.</p>
+  <p class="note" lang="en">Plug your FM-1 into your computer over USB and play: everything you hear (shouts, effects, slowdown, your accordion) gets recorded as it sounds. For now it works in Chrome on a computer.</p>
+  <div class="proto" id="noChrome" hidden><span lang="es">Este navegador no es Chrome: puede que la grabadora no funcione. Ábrela en Chrome en tu computadora.</span><span lang="en">This browser isn't Chrome: the recorder may not work. Open it in Chrome on your computer.</span></div>
   <div class="rec-grid">
     <div class="panel">
-      <b>1. Escoge tu FM-1</b>
-      <p class="note" style="margin:0 0 10px">Chrome te va a pedir permiso para usar el audio.</p>
-      <button class="btn ghost" id="permiso">Buscar mi FM-1</button>
+      <b><span lang="es">1. Escoge tu FM-1</span><span lang="en">1. Pick your FM-1</span></b>
+      <p class="note" style="margin:0 0 10px"><span lang="es">Chrome te va a pedir permiso para usar el audio.</span><span lang="en">Chrome will ask for permission to use audio.</span></p>
+      <button class="btn ghost" id="permiso"><span lang="es">Buscar mi FM-1</span><span lang="en">Find my FM-1</span></button>
       <select id="entrada" hidden></select>
       <div class="vu" id="vu" hidden><div><span id="vuL"></span></div><div><span id="vuR"></span></div></div>
-      <p class="note" id="vuNota" hidden style="margin:8px 0 0">Si las barras se mueven, está llegando el sonido. Que no lleguen al final todo el tiempo.</p>
+      <p class="note" id="vuNota" hidden style="margin:8px 0 0"><span lang="es">Si las barras se mueven, está llegando el sonido. Que no lleguen al final todo el tiempo.</span><span lang="en">If the bars move, sound is coming in. They shouldn't hit the end all the time.</span></p>
     </div>
     <div class="panel">
-      <b>2. Graba</b>
+      <b><span lang="es">2. Graba</span><span lang="en">2. Record</span></b>
       <button class="recbtn" id="rec" disabled aria-label="Grabar"><i></i></button>
       <div class="reloj" id="reloj">0:00</div>
       <div class="err" id="silencio" hidden></div>
       <div id="resultado" hidden>
         <audio id="escucha" controls></audio>
         <div class="row">
-          <a class="btn ghost" id="descargar" download="mi-cumbia.wav">Descargar</a>
-          <button class="btn" id="subir">Subir al casete</button>
+          <a class="btn ghost" id="descargar" download="mi-cumbia.wav"><span lang="es">Descargar</span><span lang="en">Download</span></a>
+          <button class="btn" id="subir"><span lang="es">Subir al casete</span><span lang="en">Put it on the cassette</span></button>
         </div>
       </div>
     </div>
@@ -238,28 +244,29 @@
 </section>
 
 <section>
-  <p class="note">CUMBIA · firmware para el M-VAVE FM-1 por Alan Daf. <a href="../">Volver a la página</a></p>
+  <p class="note" lang="es">CUMBIA · firmware para el M-VAVE FM-1 por Alan Daf. <a href="../">Volver a la página</a></p>
+  <p class="note" lang="en">CUMBIA · firmware for the M-VAVE FM-1 by Alan Daf. <a href="../">Back to the main page</a></p>
 </section>
 </main>
 
 <dialog id="forma">
   <form method="dialog" id="formaF">
-    <h2 style="font-size:26px">Sube tu cumbia</h2>
-    <label>Nombre de la canción</label><input type="text" id="fTitulo" required>
-    <label>Tu nombre artístico</label><input type="text" id="fArtista" required>
-    <label>Ciudad</label><input type="text" id="fCiudad">
-    <label>Instagram (opcional)</label><input type="text" id="fIg" placeholder="@">
-    <label>Correo (opcional, no se publica)</label><input type="email" id="fCorreo" placeholder="para avisarte si tu cumbia entra a un recopilatorio">
-    <div id="fArchivoBox"><label>Tu canción (MP3 o WAV)</label><input type="file" id="fArchivo" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"></div>
-    <label>¿Cómo la hiciste?</label>
-    <div class="row"><label class="check"><input type="radio" name="como" value="fm1" checked> Directo del FM-1</label><label class="check"><input type="radio" name="como" value="daw"> Base de CUMBIA, terminada en mi DAW</label></div>
-    <label>¿Es rebajada? (va al estante de rebajadas)</label>
-    <div class="row"><label class="check"><input type="radio" name="reb" value="si"> Sí</label><label class="check"><input type="radio" name="reb" value="no" checked> No</label></div>
-    <label class="check decl"><input type="checkbox" id="fDecl" required> <span><b>Declaro que esta canción la hice con CUMBIA en el M-VAVE FM-1.</b> Si no, se borra sin aviso.</span></label>
+    <h2 style="font-size:26px"><span lang="es">Sube tu cumbia</span><span lang="en">Upload your cumbia</span></h2>
+    <label><span lang="es">Nombre de la canción</span><span lang="en">Song title</span></label><input type="text" id="fTitulo" required>
+    <label><span lang="es">Tu nombre artístico</span><span lang="en">Your artist name</span></label><input type="text" id="fArtista" required>
+    <label><span lang="es">Ciudad</span><span lang="en">City</span></label><input type="text" id="fCiudad">
+    <label><span lang="es">Instagram (opcional)</span><span lang="en">Instagram (optional)</span></label><input type="text" id="fIg" placeholder="@">
+    <label><span lang="es">Correo (opcional, no se publica)</span><span lang="en">Email (optional, never published)</span></label><input type="email" id="fCorreo" placeholder="para avisarte si tu cumbia entra a un recopilatorio" data-en="so we can tell you if your cumbia makes a compilation">
+    <div id="fArchivoBox"><label><span lang="es">Tu canción (MP3 o WAV)</span><span lang="en">Your song (MP3 or WAV)</span></label><input type="file" id="fArchivo" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"></div>
+    <label><span lang="es">¿Cómo la hiciste?</span><span lang="en">How did you make it?</span></label>
+    <div class="row"><label class="check"><input type="radio" name="como" value="fm1" checked> <span lang="es">Directo del FM-1</span><span lang="en">Straight from the FM-1</span></label><label class="check"><input type="radio" name="como" value="daw"> <span lang="es">Base de CUMBIA, terminada en mi DAW</span><span lang="en">CUMBIA base, finished in my DAW</span></label></div>
+    <label><span lang="es">¿Es rebajada? (va al estante de rebajadas)</span><span lang="en">Is it rebajada (slowed down)? It goes on the rebajadas shelf</span></label>
+    <div class="row"><label class="check"><input type="radio" name="reb" value="si"> <span lang="es">Sí</span><span lang="en">Yes</span></label><label class="check"><input type="radio" name="reb" value="no" checked> No</label></div>
+    <label class="check decl"><input type="checkbox" id="fDecl" required> <span lang="es"><b>Declaro que esta canción la hice con CUMBIA en el M-VAVE FM-1.</b> Si no, se borra sin aviso.</span><span lang="en"><b>I declare I made this song with CUMBIA on the M-VAVE FM-1.</b> If not, it gets deleted without notice.</span></label>
     <div class="err" id="fErr" hidden></div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="fPermiso" required> Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</label>
-    <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enviar</button><button class="btn ghost" value="cancel" formnovalidate>Cancelar</button></div>
-    <p class="note" style="margin-top:12px">Duración: de 0:45 a 4:30 las cumbias, hasta 6:30 las rebajadas. Máximo 2 canciones al día.</p>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="fPermiso" required> <span lang="es">Acepto que mi canción se incluya en la playlist y en los recopilatorios de CUMBIA, siempre con mi crédito.</span><span lang="en">I agree that my song can be included in the CUMBIA playlist and compilations, always with my credit.</span></label>
+    <div class="row" style="margin-top:18px"><button class="btn" value="ok"><span lang="es">Enviar</span><span lang="en">Send</span></button><button class="btn ghost" value="cancel" formnovalidate><span lang="es">Cancelar</span><span lang="en">Cancel</span></button></div>
+    <p class="note" style="margin-top:12px"><span lang="es">Duración: de 0:45 a 4:30 las cumbias, hasta 6:30 las rebajadas. Máximo 2 canciones al día.</span><span lang="en">Length: 0:45 to 4:30 for cumbias, up to 6:30 for rebajadas. Up to 2 songs a day.</span></p>
   </form>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -270,6 +277,15 @@
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
+/* idioma: el mismo botón y la misma memoria que la página principal */
+const EN = () => document.documentElement.lang === "en";
+const T = (es, en) => EN() ? en : es;
+function idioma(l) {
+  document.documentElement.lang = l; $("lang").textContent = l === "es" ? "EN" : "ES";
+  try { localStorage.setItem("cumbia-lang", l); } catch (e) {}
+  document.querySelectorAll("[data-en]").forEach((x) => { if (!x.dataset.es) x.dataset.es = x.placeholder; x.placeholder = l === "en" ? x.dataset.en : x.dataset.es; });
+  if (window.__listo && !grabando) { pintaLados(); etiquetaCasete(); }
+}
 /* las canciones viven en Supabase (casete/supabase.sql); si no responde, se quedan las de prueba de canciones.js */
 const SB_URL = "https://gxjwcskttozjtajecmmy.supabase.co", SB_KEY = "sb_publishable_ELQEh6hjFDhWs-BMb3-xvQ_POb6mYM2";
 const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
@@ -307,8 +323,8 @@ function fila(c, n, on, extra, alClic) {
   li.className = on ? "on" : "";
   const ig = c.ig ? ` · <a href="https://instagram.com/${c.ig.replace(/^@/, "")}" target="_blank" rel="noopener">${c.ig.startsWith("@") ? c.ig : "@" + c.ig}</a>` : "";
   li.innerHTML = `<span class="n">${n}</span>
-    <span><span class="t"></span>${c.daw ? '<span class="tag">terminada en DAW</span>' : ""}<br><span class="a"><span class="who"></span>${ig}${extra ? ' · <span class="ex"></span>' : ""}</span></span>
-    <span></span><span><button class="share">Compartir</button><button class="rep">reportar</button></span>`;
+    <span><span class="t"></span>${c.daw ? '<span class="tag">' + T("terminada en DAW", "finished in a DAW") + '</span>' : ""}<br><span class="a"><span class="who"></span>${ig}${extra ? ' · <span class="ex"></span>' : ""}</span></span>
+    <span></span><span><button class="share">${T("Compartir", "Share")}</button><button class="rep">${T("reportar", "report")}</button></span>`;
   li.querySelector(".t").textContent = c.titulo;
   li.querySelector(".who").textContent = quien(c);
   if (extra) li.querySelector(".ex").textContent = extra;
@@ -318,14 +334,14 @@ function fila(c, n, on, extra, alClic) {
 
 function pintaLados() {
   const box = $("lados"); box.innerHTML = "";
-  if (!cas) { box.innerHTML = '<p class="vacio">Este estante todavía está vacío.</p>'; return; }
-  [["lado A", 0], ["lado B", 6]].forEach(([nom, ini]) => {
+  if (!cas) { box.innerHTML = '<p class="vacio">' + T("Este estante todavía está vacío.", "This shelf is still empty.") + '</p>'; return; }
+  [[T("lado A", "side A"), 0], [T("lado B", "side B"), 6]].forEach(([nom, ini]) => {
     const h = document.createElement("h3"); h.className = "lado";
     h.textContent = nomCas(cas) + " · " + nom;
     const ol = document.createElement("ol"); ol.className = "lista";
     const sub = cas.canciones.map((c, i) => [c, i]).filter(([c, i]) => { const p = c.pista || i + 1; return p > ini && p <= ini + 6; });
     sub.forEach(([c, i]) => ol.appendChild(fila(c, dos(c.pista || i + 1), i === cur, "", () => elige(cas, i, true))));
-    if (!sub.length) { const li = document.createElement("li"); li.className = "vacio"; li.style.display = "block"; li.textContent = cas.abierto ? "Todavía hay lugar en este lado: sube tu cumbia." : "—"; ol.appendChild(li); }
+    if (!sub.length) { const li = document.createElement("li"); li.className = "vacio"; li.style.display = "block"; li.textContent = cas.abierto ? T("Todavía hay lugar en este lado: sube tu cumbia.", "There's still room on this side: upload your cumbia.") : "—"; ol.appendChild(li); }
     box.appendChild(h); box.appendChild(ol);
   });
 }
@@ -388,21 +404,21 @@ $("buscar").oninput = (e) => {
       ol.appendChild(fila(c, "", false, nomCas(k), () => { elige(k, i, true); window.scrollTo({ top: 0, behavior: "smooth" }); })); n++;
     }
   }));
-  if (!n) ol.innerHTML = '<li class="vacio" style="display:block">Nada con eso todavía.</li>';
+  if (!n) ol.innerHTML = '<li class="vacio" style="display:block">' + T("Nada con eso todavía.", "Nothing like that yet.") + '</li>';
 };
 
 async function reporta(c) {
-  if (!confirm("¿Reportar \"" + c.titulo + "\"? Si varias personas la reportan, se oculta hasta que se revise.")) return;
+  if (!confirm(T("¿Reportar \"" + c.titulo + "\"? Si varias personas la reportan, se oculta hasta que se revise.", "Report \"" + c.titulo + "\"? If several people report it, it gets hidden until it's reviewed."))) return;
   if (!sb) return;
   const { error } = await sb.rpc("reportar", { cancion_id: c.id });
-  toast(error ? "No se pudo reportar" : "Gracias, quedó reportada");
+  toast(error ? T("No se pudo reportar", "Couldn't report it") : T("Gracias, quedó reportada", "Thanks, it's been reported"));
 }
 
 async function comparte(c) {
   const url = location.origin + location.pathname + "?c=" + encodeURIComponent(c.id);
-  const data = { title: c.titulo + " · " + c.artista, text: c.titulo + " de " + c.artista + ", hecha con CUMBIA. En El puente del papa:", url };
+  const data = { title: c.titulo + " · " + c.artista, text: T(c.titulo + " de " + c.artista + ", hecha con CUMBIA. En El puente del papa:", c.titulo + " by " + c.artista + ", made with CUMBIA. On El puente del papa:"), url };
   if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
-  try { await navigator.clipboard.writeText(url); toast("Liga copiada"); } catch (e) { prompt("Copia la liga:", url); }
+  try { await navigator.clipboard.writeText(url); toast(T("Liga copiada", "Link copied")); } catch (e) { prompt(T("Copia la liga:", "Copy the link:"), url); }
 }
 
 /* los carretes: giran más rápido el que tiene menos cinta (como un casete de verdad) */
@@ -466,35 +482,35 @@ $("permiso").onclick = async () => {
     await abre(null);
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
     const sel = $("entrada"); sel.innerHTML = "";
-    devs.forEach((d) => { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || "Entrada de audio"; sel.appendChild(o); });
+    devs.forEach((d) => { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || T("Entrada de audio", "Audio input"); sel.appendChild(o); });
     const fm = devs.find((d) => /fm-?1|m-?vave|925|cumbia|felucca/i.test(d.label));
-    if (fm) { sel.value = fm.deviceId; await abre(fm.deviceId); toast("FM-1 encontrado"); }
-    else toast("Escoge tu FM-1 en la lista");
+    if (fm) { sel.value = fm.deviceId; await abre(fm.deviceId); toast(T("FM-1 encontrado", "FM-1 found")); }
+    else toast(T("Escoge tu FM-1 en la lista", "Pick your FM-1 from the list"));
     sel.hidden = false; $("permiso").hidden = true;
-  } catch (e) { toast("Sin permiso para el audio"); }
+  } catch (e) { toast(T("Sin permiso para el audio", "No permission to use audio")); }
 };
-$("entrada").onchange = (e) => abre(e.target.value).catch(() => toast("No se pudo abrir esa entrada"));
+$("entrada").onchange = (e) => abre(e.target.value).catch(() => toast(T("No se pudo abrir esa entrada", "Couldn't open that input")));
 
 $("rec").onclick = () => {
   if (!grabando) {
     if (ctx.state === "suspended") ctx.resume();
     audio.pause(); chunks = []; previo = null; sonando = false; grabando = true; tArm = performance.now();
-    etiqueta("lado B", "esperando sonido...", false);
+    etiqueta("lado B", T("esperando sonido...", "waiting for sound..."), false);
     $("rec").classList.add("on"); $("resultado").hidden = true;
     picoRec = 0; $("silencio").hidden = true; $("reloj").textContent = "0:00";
     relojT = setInterval(() => {
-      if (sonando) { $("reloj").textContent = fmt((performance.now() - t0) / 1000); $("silencio").hidden = true; etiqueta("lado B", "grabando...", false); return; }
+      if (sonando) { $("reloj").textContent = fmt((performance.now() - t0) / 1000); $("silencio").hidden = true; etiqueta("lado B", T("grabando...", "recording..."), false); return; }
       const espera = (performance.now() - tArm) / 1000;
       $("silencio").hidden = false;
-      $("silencio").textContent = espera < 3 ? "Lista. Dale PLAY al FM-1: la grabación arranca sola con el primer sonido."
-        : "No está llegando sonido. Revisa que en la lista de arriba esté escogido tu FM-1 y que esté sonando.";
+      $("silencio").textContent = espera < 3 ? T("Lista. Dale PLAY al FM-1: la grabación arranca sola con el primer sonido.", "Ready. Hit PLAY on the FM-1: recording starts by itself with the first sound.")
+        : T("No está llegando sonido. Revisa que en la lista de arriba esté escogido tu FM-1 y que esté sonando.", "No sound is coming in. Check that your FM-1 is picked in the list above and that it's playing.");
     }, 250);
   } else {
     grabando = false; clearInterval(relojT); $("rec").classList.remove("on");
     if (!sonando || picoRec < SILENCIO) {          /* no llegó nada: casi siempre es que se escogió otra entrada */
       $("resultado").hidden = true; $("silencio").hidden = false;
-      $("silencio").textContent = "No se grabó nada: no llegó sonido. Casi siempre es porque en la lista está escogida otra entrada (tu interfaz o el micrófono) y no el FM-1. Escoge el FM-1 y vuelve a grabar.";
-      etiqueta("lado B", "tu cumbia", false); return;
+      $("silencio").textContent = T("No se grabó nada: no llegó sonido. Casi siempre es porque en la lista está escogida otra entrada (tu interfaz o el micrófono) y no el FM-1. Escoge el FM-1 y vuelve a grabar.", "Nothing was recorded: no sound came in. Almost always that's because another input (your audio interface or the mic) is picked in the list instead of the FM-1. Pick the FM-1 and record again.");
+      etiqueta("lado B", T("tu cumbia", "your cumbia"), false); return;
     }
     chunks = recortaFinal(chunks, ctx.sampleRate);    /* el silencio del final se va; quedan 0.5 s de aire */
     const blob = wav(chunks, ctx.sampleRate);
@@ -504,7 +520,7 @@ $("rec").onclick = () => {
     wavURL = URL.createObjectURL(blob);
     $("escucha").src = wavURL; $("descargar").href = wavURL; $("resultado").hidden = false;
     $("subir").hidden = false; $("silencio").hidden = true;
-    etiqueta("lado B", "tu cumbia", false);
+    etiqueta("lado B", T("tu cumbia", "your cumbia"), false);
   }
 };
 
@@ -543,7 +559,7 @@ $("formaF").addEventListener("submit", async (e) => {
   const err = $("fErr");
   if (!(d >= 45 && d <= max)) {
     err.hidden = false;
-    err.textContent = d === 0 ? "Ese archivo está en silencio: revisa que sea el bueno." : isNaN(d) ? "No pude leer la duración del audio." : "Dura " + fmt(d) + ": " + (d < 45 ? "lo mínimo son 0:45." : (reb ? "las rebajadas van hasta 6:30." : "las cumbias van hasta 4:30. Si es rebajada, márcalo arriba."));
+    err.textContent = d === 0 ? T("Ese archivo está en silencio: revisa que sea el bueno.", "That file is silent: check it's the right one.") : isNaN(d) ? T("No pude leer la duración del audio.", "Couldn't read the audio length.") : T("Dura ", "It's ") + fmt(d) + ": " + (d < 45 ? T("lo mínimo son 0:45.", "the minimum is 0:45.") : (reb ? T("las rebajadas van hasta 6:30.", "rebajadas go up to 6:30.") : T("las cumbias van hasta 4:30. Si es rebajada, márcalo arriba.", "cumbias go up to 4:30. If it's rebajada, mark it above.")));
     return;
   }
   err.hidden = true;
@@ -551,17 +567,17 @@ $("formaF").addEventListener("submit", async (e) => {
   const estado = (t) => { err.hidden = false; err.textContent = t; };
   try {
     let mp3;
-    if ($("fArchivoBox").hidden) { estado("Comprimiendo tu grabación…"); mp3 = await aMp3Pcm(chunks, ctx.sampleRate); }
+    if ($("fArchivoBox").hidden) { estado(T("Comprimiendo tu grabación…", "Compressing your recording…")); mp3 = await aMp3Pcm(chunks, ctx.sampleRate); }
     else {
       const f = $("fArchivo").files[0];
-      if (!bufArch) throw new Error("Ese archivo está en silencio: revisa que sea el bueno.");
-      estado("Comprimiendo tu canción…"); mp3 = await aMp3Buf(bufArch);
+      if (!bufArch) throw new Error(T("Ese archivo está en silencio: revisa que sea el bueno.", "That file is silent: check it's the right one."));
+      estado(T("Comprimiendo tu canción…", "Compressing your song…")); mp3 = await aMp3Buf(bufArch);
     }
-    if (mp3.size > 15 * 1024 * 1024) throw new Error("El archivo pesa más de 15 MB.");
-    estado("Subiendo…");
+    if (mp3.size > 15 * 1024 * 1024) throw new Error(T("El archivo pesa más de 15 MB.", "The file is bigger than 15 MB."));
+    estado(T("Subiendo…", "Uploading…"));
     const ruta = "subidas/" + crypto.randomUUID() + ".mp3";
     const up = await sb.storage.from("canciones").upload(ruta, mp3, { contentType: "audio/mpeg" });
-    if (up.error) throw new Error("No se pudo subir el audio (" + up.error.message + ").");
+    if (up.error) throw new Error(T("No se pudo subir el audio (", "Couldn't upload the audio (") + up.error.message + ").");
     const ig = $("fIg").value.trim().replace(/^@+/, "");
     const fila = {
       titulo: $("fTitulo").value.trim(), artista: $("fArtista").value.trim(), ciudad: $("fCiudad").value.trim() || null,
@@ -573,7 +589,7 @@ $("formaF").addEventListener("submit", async (e) => {
     if (ins.error && /correo|origen/.test(ins.error.message)) ins = await sb.from("canciones").insert(fila);   /* base sin esas columnas todavía */
     if (ins.error) throw new Error(ins.error.message);
     $("forma").close(); $("formaF").reset(); err.hidden = true;
-    toast("¡Ya está en El puente del papa!");
+    toast(T("¡Ya está en El puente del papa!", "It's on El puente del papa!"));
     await cargar(); est = reb ? "rebajadas" : "cumbias"; ponCasete(abierto(est)); window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (x) { estado(String(x.message || x)); }
   btn.disabled = false;
@@ -623,7 +639,10 @@ async function arranca() {
   const v = parseInt(q.get("v"), 10);
   ponCasete(deEstante(est).find((k) => k.vol === v) || abierto(est));
 }
-arranca();
+{ let g = null; try { g = localStorage.getItem("cumbia-lang"); } catch (e) {}
+  idioma(g || ((navigator.language || "es").slice(0, 2) === "en" ? "en" : "es"));
+  $("lang").onclick = () => idioma(EN() ? "es" : "en"); }
+arranca().then(() => { window.__listo = true; });
 </script>
 </body>
 </html>
