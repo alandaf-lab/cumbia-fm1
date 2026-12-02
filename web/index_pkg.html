@@ -146,6 +146,12 @@ const say = (txt) => { lastKey = null; $("status").textContent = txt; };
 const log = (t) => { $("log").textContent += t + "\n"; };
 let image = null;
 const meta = /*META*/;
+/* cuenta las instalaciones (solo la versión, nada de quien instala) en la base de El puente del papa */
+function cuenta() {
+  try { fetch("https://gxjwcskttozjtajecmmy.supabase.co/rest/v1/rpc/instalado", { method: "POST",
+    headers: { apikey: "sb_publishable_ELQEh6hjFDhWs-BMb3-xvQ_POb6mYM2", "Content-Type": "application/json" },
+    body: JSON.stringify({ v: String(meta.release || "") }) }).catch(() => {}); } catch (e) {}
+}
 $("ver").textContent = meta.release;
 /*KIT*/
 const edPack7 = (b) => {                   /* el empaquetado del editor (editor.html pack7), no el de la OTA */
@@ -249,7 +255,7 @@ $("go").addEventListener("click", async () => {
       await up.install(image, meta.product, step);
     }
     if (ok) {
-      try { await loadKit(midi, up); sayK("done"); }
+      try { await loadKit(midi, up); sayK("done"); cuenta(); }
       catch (e) { sayK("kitFail", e.message); log(String(e && e.stack || e)); }
     }
   } catch (e) {

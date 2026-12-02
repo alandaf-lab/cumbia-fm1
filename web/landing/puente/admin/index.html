@@ -25,6 +25,10 @@
   .tag { border: 1px solid #fff; border-radius: 999px; font-size: 12px; padding: 1px 8px; margin-left: 6px; }
   audio { width: 100%; height: 36px; }
   .msg { margin-top: 10px; font-size: 14px; }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 4px; }
+  .cifras div { border: 1px solid #2a2a2a; border-radius: 12px; padding: 12px 14px; }
+  .cifras b { display: block; font-size: 30px; line-height: 1.1; }
+  .cifras span { color: #8a8a8a; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -40,6 +44,7 @@
   </form>
 
   <div id="panel" hidden>
+    <div class="cifras" id="cifras"></div>
     <div class="filtros">
       <button data-f="todas" class="on">Todas</button>
       <button data-f="reportadas">Reportadas</button>
@@ -75,9 +80,21 @@ async function entra() {
   $("login").hidden = true; $("panel").hidden = false;
   const { data, error } = await sb.from("canciones").select("*").order("creada", { ascending: false });
   if (error) { $("lista").textContent = "Error: " + error.message; return; }
-  filas = data; pinta();
+  filas = data; pinta(); cifras();
   const id = new URLSearchParams(location.search).get("borrar");          /* liga directa desde el aviso */
   if (id) { const el = document.getElementById("c-" + id); if (el) el.scrollIntoView({ block: "center" }); }
+}
+
+async function cifras() {
+  const n = (f) => filas.filter(f).length, hace30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const caja = (num, txt) => `<div><b>${num}</b><span>${txt}</span></div>`;
+  let ins = "—", ins30 = "—";
+  const a = await sb.from("instalaciones").select("id", { count: "exact", head: true });
+  if (!a.error) { ins = a.count; const b = await sb.from("instalaciones").select("id", { count: "exact", head: true }).gte("creada", hace30); if (!b.error) ins30 = b.count; }
+  $("cifras").innerHTML = caja(ins, "instalaciones") + caja(ins30, "instalaciones, últimos 30 días")
+    + caja(filas.length, "canciones en el puente") + caja(n((r) => r.estante === "rebajadas"), "rebajadas")
+    + caja(n((r) => r.origen === "grabada"), "grabadas en la página") + caja(n((r) => r.origen === "archivo"), "subidas como archivo")
+    + caja(new Set(filas.map((r) => r.artista.trim().toLowerCase())).size, "artistas");
 }
 
 function pinta() {
@@ -91,7 +108,7 @@ function pinta() {
       <audio controls preload="none"></audio>
       <div class="acc"><button class="borrar">Borrar</button><button class="ocultar">${r.oculta ? "Mostrar" : "Ocultar"}</button></div>`;
     d.querySelector(".t").textContent = r.titulo;
-    d.querySelector(".who").textContent = r.artista + (r.ciudad ? " · " + r.ciudad : "") + (r.ig ? " · " + r.ig : "");
+    d.querySelector(".who").textContent = r.artista + (r.ciudad ? " · " + r.ciudad : "") + (r.ig ? " · " + r.ig : "") + (r.correo ? " · " + r.correo : "");
     d.querySelector("audio").src = urlAudio(r.audio);
     d.querySelector(".borrar").onclick = () => borra(r);
     d.querySelector(".ocultar").onclick = () => oculta(r);

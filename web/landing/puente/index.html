@@ -249,6 +249,7 @@
     <label>Tu nombre artístico</label><input type="text" id="fArtista" required>
     <label>Ciudad</label><input type="text" id="fCiudad">
     <label>Instagram (opcional)</label><input type="text" id="fIg" placeholder="@">
+    <label>Correo (opcional, no se publica)</label><input type="email" id="fCorreo" placeholder="para avisarte si tu cumbia entra a un recopilatorio">
     <div id="fArchivoBox"><label>Tu canción (MP3 o WAV)</label><input type="file" id="fArchivo" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav"></div>
     <label>¿Cómo la hiciste?</label>
     <div class="row"><label class="check"><input type="radio" name="como" value="fm1" checked> Directo del FM-1</label><label class="check"><input type="radio" name="como" value="daw"> Base de CUMBIA, terminada en mi DAW</label></div>
@@ -562,11 +563,14 @@ $("formaF").addEventListener("submit", async (e) => {
     const up = await sb.storage.from("canciones").upload(ruta, mp3, { contentType: "audio/mpeg" });
     if (up.error) throw new Error("No se pudo subir el audio (" + up.error.message + ").");
     const ig = $("fIg").value.trim().replace(/^@+/, "");
-    const ins = await sb.from("canciones").insert({
+    const fila = {
       titulo: $("fTitulo").value.trim(), artista: $("fArtista").value.trim(), ciudad: $("fCiudad").value.trim() || null,
       ig: ig ? "@" + ig : null, estante: reb ? "rebajadas" : "cumbias",
       daw: document.querySelector('input[name=como]:checked').value === "daw",
-      duracion: Math.round(d * 10) / 10, audio: ruta, declaro: $("fDecl").checked, permiso: $("fPermiso").checked });
+      duracion: Math.round(d * 10) / 10, audio: ruta, declaro: $("fDecl").checked, permiso: $("fPermiso").checked };
+    const correo = $("fCorreo").value.trim();
+    let ins = await sb.from("canciones").insert({ ...fila, correo: correo || null, origen: $("fArchivoBox").hidden ? "grabada" : "archivo" });
+    if (ins.error && /correo|origen/.test(ins.error.message)) ins = await sb.from("canciones").insert(fila);   /* base sin esas columnas todavía */
     if (ins.error) throw new Error(ins.error.message);
     $("forma").close(); $("formaF").reset(); err.hidden = true;
     toast("¡Ya está en El puente del papa!");
