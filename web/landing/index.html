@@ -76,6 +76,9 @@
   .gritos { columns: 2; padding-left: 22px; margin: 10px 0 0; }
   footer { padding: 46px 0 70px; color: var(--dim); font-size: 15px; }
   footer p { margin: 0 0 10px; }
+  .ig { display: inline-flex; align-items: center; gap: 10px; border: 1.5px solid #fff; color: #fff; border-radius: 999px; padding: 9px 18px; font-weight: 800; text-decoration: none; }
+  .ig:hover { background: #fff; color: #000; }
+  .ig-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 24px; }
   @media (max-width: 860px) {
     .hero, .story, .anatomy, .two, .split { grid-template-columns: 1fr; }
     .hero .dancers img { width: 140px; }
@@ -308,8 +311,9 @@
 </div></section>
 
 <footer><div class="wrap">
-  <p lang="es"><b style="color:#fff">CUMBIA</b>, homenaje a Celso Piña, a Sonido Dueñez, a los cholombianos de Monterrey y a toda la gente que ha hecho este movimiento. Idea, dirección e ilustración: Alan Daf.</p>
-  <p lang="en"><b style="color:#fff">CUMBIA</b>, a tribute to Celso Piña, Sonido Dueñez, Monterrey's cholombianos and everyone who has made this movement. Concept, direction and illustration: Alan Daf.</p>
+  <div class="ig-row"><a class="ig" href="https://instagram.com/pocketcumbia" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>@pocketcumbia</a><span lang="es">Novedades, versiones nuevas y los recopilatorios de El puente del papa.</span><span lang="en">News, new versions and El puente del papa compilations.</span></div>
+  <p lang="es"><b style="color:#fff">CUMBIA</b>, homenaje a Celso Piña, a Sonido Dueñez, a los cholombianos de Monterrey y a toda la gente que ha hecho este movimiento. Idea, dirección e ilustración: <a href="https://instagram.com/alandaf" target="_blank" rel="noopener">Alan Daf</a>.</p>
+  <p lang="en"><b style="color:#fff">CUMBIA</b>, a tribute to Celso Piña, Sonido Dueñez, Monterrey's cholombianos and everyone who has made this movement. Concept, direction and illustration: <a href="https://instagram.com/alandaf" target="_blank" rel="noopener">Alan Daf</a>.</p>
   <p lang="es">Hecho sobre <a href="https://github.com/hugelton/Felucca">Felucca</a> de Leo Kuroshita (GPL-3.0). Código fuente: <a href="https://github.com/alandaf-lab/cumbia-fm1">github.com/alandaf-lab/cumbia-fm1</a>. Sin garantía; no está afiliado a M-VAVE. M-VAVE y FM-1 son marcas de sus dueños.</p>
   <p lang="en">Built on <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (GPL-3.0). Source code: <a href="https://github.com/alandaf-lab/cumbia-fm1">github.com/alandaf-lab/cumbia-fm1</a>. No warranty; not affiliated with M-VAVE. M-VAVE and FM-1 are trademarks of their owners.</p>
 </div></footer>
