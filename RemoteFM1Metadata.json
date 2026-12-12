@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Quixotic7/RemoteFM1FW/main/docs/RemoteFM1Metadata.schema.json",
+  "schema": 1,
+  "card": {
+    "tag": "Cumbia generator, Monterrey style",
+    "what": "A cumbia generator in the Monterrey Colombian tradition: roll the die for a new song with accordion, bass, guacharaca and congas, throw in sonidero shouts with echo, and slow it all down like a cumbia rebajada. Play the accordion on the white keys and the shouts on the black ones. Tribute to Celso Piña and Sonido Dueñez. By Alan Daf.",
+    "category": "Groovebox",
+    "site": "https://pocketcumbia.com/",
+    "image": "docs/remotefm1/card.png"
+  },
+  "skin": {
+    "theme": { "body": "#0B0B0B", "key": "#1D1D1D", "knob": "#F2F2EF", "led": "#FFFFFF", "bezel": "#000000" }
+  },
+  "labels": {
+    "buttons": {
+      "FX": "ATRAS", "SEL": "AHOGA", "ENV": "FRENO", "LFO": "REPET", "EDIT": "CORTE",
+      "GLO": "MEZCL", "SAVE": "ECO", "ARP": "ECO+", "SEQ": "BOOM",
+      "REC": "DADO", "OCT-": "ANTES", "OCT+": "SUBE"
+    },
+    "knobs": {
+      "K1": "REBAJ", "K2": "REVRB", "K3": "TEMPO", "K4": "TONO",
+      "SELECT": "COLOR", "ALGO": "SWING", "PRESETS": "BAJO"
+    }
+  }
+}
