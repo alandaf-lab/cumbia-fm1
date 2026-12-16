@@ -3,7 +3,7 @@
 
 El dibujo no se redibuja: el fuelle se estira y se cierra (el lado derecho del acordeón y la mano lo siguen), la cabeza
 se mece (para atrás en los tiempos 1 y 3, el giro se desvanece hacia el cuello) y el cuerpo baja un poco en cada tiempo
-(las piernas se doblan, los pies quedan). Escribe en assets/gfx/ (64 x 96, máscaras en gris):
+(las piernas se doblan, los pies quedan). Escribe en assets/gfx/ (84 x 120, máscaras en gris):
   rebelde_ac_0..7    el acordeón     \
   rebelde_fl_0..7    flores, botones  > las capas: en el modo de color REBELDE (cumbia_ui.c) cada una con su color,
   rebelde_za_0..7    los zapatos     /  en los demás todas con el mismo
@@ -75,9 +75,9 @@ def frame(src, k):
 
 def small(f, grow):
     im = Image.fromarray(f.astype(np.uint8)).crop((180, 10, 910, 1420)).filter(ImageFilter.MaxFilter(grow))
-    w = round(im.width * 96 / im.height)
-    c = Image.new("L", (64, 96), 0)
-    c.paste(im.resize((w, 96), Image.LANCZOS), ((64 - w) // 2, 0))
+    w = round(im.width * 120 / im.height)
+    c = Image.new("L", (84, 120), 0)
+    c.paste(im.resize((w, 120), Image.LANCZOS), ((84 - w) // 2, 0))
     return np.array(c)
 
 
