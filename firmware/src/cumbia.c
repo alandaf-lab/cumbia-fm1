@@ -130,6 +130,7 @@ enum { E_NADA, E_REMATE, E_TIMBAL };
 typedef struct { uint16_t st; int8_t p; uint8_t len; } cb_ev_t;      /* paso (16avos desde la sección), nota, pasos */
 typedef struct {
     uint8_t role, bars, perc, bajo, gesto, mano, entrada, comp, cut;
+    uint8_t bp;                          /* el bajo de la sección + 1 (REC + SCL: otro bajo); 0 el de la canción */
     cb_ch_t ch[16];
     uint16_t e0, ne;                     /* melodía / remates en cb_ev */
     uint16_t s0, ns;                     /* golpes de acorde de los remates en cb_ev (p = duración) */
@@ -139,6 +140,7 @@ typedef struct {
 static struct {
     uint32_t seed;
     uint8_t bpm, bass, nsec;
+    uint8_t gofs;                        /* el groove empieza en este compás (REC + ENV: otra percusión) */
     cb_sec_t sec[CB_NSEC];
     uint16_t start[CB_NSEC + 1];         /* paso de inicio de cada sección; start[nsec] = largo */
 } cb;
@@ -351,6 +353,67 @@ static void cb_generate(uint32_t seed)
     cb.start[cb.nsec] = (uint16_t)acc;
 }
 
+/* 1.2: volver a tirar una parte. La canción es su semilla y la de cada parte que se volvió a tirar (0: la de la canción);
+ * la estructura, los acordes y el tempo no se mueven, solo esa parte */
+typedef struct { uint32_t seed, acc, bajo, perc; } cb_id_t;
+static cb_id_t cb_id;                    /* la que suena */
+static void cb_gen_acc(uint32_t st)      /* REC + FX: otro acordeón (melodías, remates, cómo entra) */
+{
+    uint32_t i;
+    cb_seed_state = st;
+    cb_nev = 0;
+    for (i = 0; i < cb.nsec; i++) {
+        cb_sec_t *s = &cb.sec[i];
+        s->e0 = s->ne = s->s0 = s->ns = 0;
+        if (s->role == R_ACORDES) {
+            s->gesto = (uint8_t)cb_pick(4);
+            s->mano = (uint8_t)cb_chance(60);
+            s->entrada = (uint8_t)cb_pick(3);
+        } else if (s->role == R_MELODIA)
+            gen_melody(s);
+        else if (s->role == R_CALLADO) {
+            s->comp = (uint8_t)(cb_pick(3) == 2u);
+            if (!s->comp)
+                gen_remates(s);
+        }
+    }
+}
+static void cb_gen_bajo(uint32_t st)     /* REC + SCL: otro bajo, casi siempre el mismo en toda la canción */
+{
+    uint32_t i, base;
+    cb_seed_state = st;
+    base = cb_pick(4);
+    for (i = 0; i < cb.nsec; i++)
+        cb.sec[i].bp = (uint8_t)(1u + (cb_chance(75) ? base : cb_pick(4)));
+}
+static void cb_gen_perc(uint32_t st)     /* REC + ENV: otra percusión (qué entra en cada sección, dónde empieza el groove) */
+{
+    static const uint8_t P4[4] = {PC_GUIRO, PC_GUIRO, PC_CAMPANA, PC_NADA};
+    uint32_t i;
+    cb_seed_state = st;
+    cb.gofs = (uint8_t)cb_pick(8);
+    for (i = 0; i < cb.nsec; i++) {
+        cb_sec_t *s = &cb.sec[i];
+        if (s->role == R_ACORDES)
+            s->perc = P4[cb_pick(4)];
+        else if (s->role == R_CALLADO)
+            s->perc = cb_chance(30) ? PC_LIGERA : PC_FULL;
+        else if (s->role == R_MELODIA)
+            s->perc = cb_chance(20) ? PC_LIGERA : PC_FULL;
+    }
+}
+static void cb_apply(const cb_id_t *id)
+{
+    cb_generate(id->seed);
+    if (id->acc)
+        cb_gen_acc(id->acc);
+    if (id->bajo)
+        cb_gen_bajo(id->bajo);
+    if (id->perc)
+        cb_gen_perc(id->perc);
+    cb_id = *id;
+}
+
 /* ----------------------------------------------------- percusión (GM) --- */
 #include "cumbia_groove.h"                                    /* CB_GROOVE[]: la cumbia lenta, 8 compases (tools/gen_cumbia.py) */
 #define CB_KIT_KEY0 48u          /* el kit en USR1 (tools/gen_kit.py): instrumento i en la tecla CB_KIT_KEY0 + i */
@@ -511,6 +574,20 @@ static const uint8_t CB_BB_K[2][4][2] = {{{0, 127}, {7, 101}, {10, 114}}, {{0, 1
                                                          * suena con la misma energía que la percusión de cumbia) */
 static const uint8_t CB_BB_S[4][2] = {{4, 120}, {12, 120}, {9, 21}, {15, 26}};   /* 2 y 4, y los fantasmas */
 
+/* 1.2: tu acordeón (REC + PLAY). Desde el siguiente compás, 4 compases: lo que tocas en las blancas, al 16avo más
+ * cercano, en su lugar de la sección (los acordes se repiten cada 4 compases); desde ahí es la melodía de la canción.
+ * REC + FX (otro acordeón) lo borra. Las notas, desde la tónica (el tono y OCT+ las siguen) */
+#define CB_RECN 80u
+#define CB_RECLEN 64u
+typedef struct { uint8_t st; int8_t p; uint8_t len; } cb_rev_t;
+typedef struct { uint8_t n; cb_rev_t e[CB_RECN]; } cb_rec_t;
+static cb_rec_t cb_rec, cb_rtmp;
+static volatile uint8_t cb_rec_st;       /* 0 nada, 1 esperando el compás, 2 grabando (contexto de audio) */
+static volatile uint8_t cb_rec_req;      /* cumbia_ui.c: 1 grabar, 2 cancelar */
+static volatile uint8_t cb_rec_done;     /* 1 lista, 2 no tocaste nada (cumbia_ui.c lo lee y lo borra) */
+static volatile uint8_t cb_rec_bar;      /* el compás que se graba, 1..4 */
+static uint32_t cb_rec_g0;
+
 static void cb_play_step(uint32_t g)
 {
     uint32_t i = 0, local, bar, b, k, sd = cb_len16, last;
@@ -553,9 +630,16 @@ static void cb_play_step(uint32_t g)
                     acc_chord(ch, 0, (uint32_t)cb_ev[k].p, cb_ev[k].p < 4, 230, 0);
         }
     } else if (s->role == R_MELODIA) {
-        for (k = s->e0; k < s->e0 + s->ne; k++)
-            if (cb_ev[k].st == local)
-                acc_note(cb_ev[k].p, 0, cb_ev[k].len, local);
+        if (cb_rec_st == 2u)
+            ;                            /* grabando: la melodía de la canción calla, tocas tú */
+        else if (cb_rec.n) {             /* la tuya, cada 4 compases */
+            for (k = 0; k < cb_rec.n; k++)
+                if (cb_rec.e[k].st == local % CB_RECLEN)
+                    acc_note(cb_rec.e[k].p, 0, cb_rec.e[k].len, local);
+        } else
+            for (k = s->e0; k < s->e0 + s->ne; k++)
+                if (cb_ev[k].st == local)
+                    acc_note(cb_ev[k].p, 0, cb_ev[k].len, local);
     } else {
         if (!last) {
             for (k = 0; k < 3u; k++)
@@ -569,7 +653,7 @@ static void cb_play_step(uint32_t g)
     }
     /* bajo */
     if (s->bajo && !(s->cut && last) && !(s->role == R_FINAL && last)) {
-        uint32_t bp = cbc.bajo ? cbc.bajo - 1u : cb.bass;     /* (PRESETS: el bajo fijo) */
+        uint32_t bp = cbc.bajo ? cbc.bajo - 1u : s->bp ? s->bp - 1u : cb.bass;   /* (PRESETS: el bajo fijo) */
         for (k = 0; k < 4u; k++)
             if ((uint32_t)CB_BAJOS[bp][k][0] == b && CB_BAJOS[bp][k][2])
                 note(CB_BAJO, cb_tn - 24 + ch.root + CB_BAJOS[bp][k][1], cb_jit((int32_t)FS / 160),
@@ -593,7 +677,7 @@ static void cb_play_step(uint32_t g)
     {
         uint32_t pc = s->perc;
     if (pc != PC_NADA || cbc.bb) {
-        uint32_t gs = g % CB_GROOVE_STEPS;
+        uint32_t gs = (g + cb.gofs * 16u) % CB_GROOVE_STEPS;
         for (k = CB_GROOVE_IDX[gs]; k < CB_GROOVE_IDX[gs + 1u]; k++) {
             const cb_hit_t *h = &CB_GROOVE[k];
             if (cbc.bb ? h->inst <= GI_CONGA2 || h->inst == GI_GUIRO_L || h->inst == GI_GUIRO_S : inst_ok(h->inst, pc))
@@ -758,23 +842,28 @@ static void cb_tune_block(uint32_t n)    /* G_TUNE: la cinta lenta, más el vaiv
     song.g[G_BPM] = (int16_t)((cb_bpm_now() * cb_rate + 32768u) >> 16);   /* (el eco y la pantalla lo siguen) */
 }
 
-static uint32_t cb_next_seed = 1, cb_prev_seed[8], cb_nprev;
+static uint32_t cb_next_seed = 1, cb_nprev;
+static cb_id_t cb_prev_id[8];
 static volatile uint8_t cb_done;         /* la canción terminó: cumbia_ui.c detiene el transporte */
 static void cb_new_seed(void)            /* el dado */
 {
+    cb_id_t id = {0, 0, 0, 0};
     if (cb.seed) {
-        cb_prev_seed[cb_nprev % 8u] = cb.seed;
+        cb_prev_id[cb_nprev % 8u] = cb_id;
         cb_nprev++;
     }
     cb_next_seed = cb_next_seed * 1103515245u + 12345u + (uint32_t)fm1_ms;
-    cb_generate(cb_next_seed);
+    id.seed = cb_next_seed;
+    cb_apply(&id);
+    cb_rec.n = 0;
 }
 static void cb_back_seed(void)           /* la canción anterior */
 {
     if (!cb_nprev)
         return;
     cb_nprev--;
-    cb_generate(cb_prev_seed[cb_nprev % 8u]);
+    cb_apply(&cb_prev_id[cb_nprev % 8u]);
+    cb_rec.n = 0;
 }
 static uint32_t cb_nsteps;               /* pasos tocados desde PLAY (tests/cumbia_sim.c: el tempo) */
 static volatile uint8_t cb_kill;         /* apagar todo en el contexto de audio (cumbia_tick): sin carreras */
@@ -837,6 +926,38 @@ static const uint8_t CB_KB_WHITE[27] = {0, 0xFF, 1, 0xFF, 2, 0xFF, 3, 4, 0xFF, 5
 static const uint8_t CB_KB_BLACK[27] = {0, 1, 0, 2, 0, 3, 0, 0, 4, 0, 5, 0, 0, 6, 0, 7, 0, 8, 0, 0, 9, 0, 10, 0, 0, 11, 0};
 static uint8_t cb_kb_note[27];
 static volatile uint32_t cb_kb_lit;      /* teclas que suenan (cumbia_ui.c: las luces) */
+static volatile uint8_t cb_kb_mod;       /* cumbia_ui.c: REC u OCT- mantenido: las blancas 1..8 eligen, no suenan */
+static volatile uint32_t cb_kb_pick;     /* .. las que se tocaron (bit d) */
+static uint8_t cb_kr_ev[27];             /* grabando: el evento de la tecla + 1 */
+static uint32_t cb_kr_s0[27], cb_kr_p0[27];   /* .. dónde empezó (paso, muestras dentro) */
+static uint32_t cb_local_of(uint32_t g)  /* el paso dentro de su sección */
+{
+    uint32_t i = 0;
+    while (i + 1u < cb.nsec && cb.start[i + 1u] <= g)
+        i++;
+    return g - cb.start[i];
+}
+static uint32_t cb_kr_len(uint32_t k)    /* los 16avos que lleva sonando la tecla k */
+{
+    uint32_t sd = cb_len16 ? cb_len16 : 1u, n = cb_nsteps ? cb_nsteps - 1u : 0u;
+    int32_t smp = (int32_t)((n - cb_kr_s0[k]) * sd) + (int32_t)cb_pos - (int32_t)cb_kr_p0[k];
+    uint32_t l = smp > 0 ? ((uint32_t)smp + sd / 2u) / sd : 0u;
+    return l < 1u ? 1u : l > 16u ? 16u : l;
+}
+static void cb_rec_key(uint32_t k, int32_t m)   /* una blanca mientras se graba */
+{
+    uint32_t sd = cb_len16 ? cb_len16 : 1u, n = cb_nsteps ? cb_nsteps - 1u : 0u, up = cb_pos * 2u >= sd;
+    uint32_t g = cb_step ? cb_step - 1u : 0u, len = cb.start[cb.nsec];
+    if (cb_rec_st != 2u || cb_rtmp.n >= CB_RECN || n + up < cb_rec_g0 || !len)
+        return;
+    if (n + up - cb_rec_g0 >= CB_RECLEN)
+        return;
+    g = (g + up) % len;
+    cb_rtmp.e[cb_rtmp.n] = (cb_rev_t){(uint8_t)(cb_local_of(g) % CB_RECLEN), (int8_t)(m - cb_tn), 1};
+    cb_kr_ev[k] = (uint8_t)(++cb_rtmp.n);
+    cb_kr_s0[k] = n;
+    cb_kr_p0[k] = cb_pos;
+}
 static void cumbia_keys(uint32_t cur, uint32_t ch)
 {
     uint32_t k;
@@ -844,22 +965,62 @@ static void cumbia_keys(uint32_t cur, uint32_t ch)
         if (!((ch >> k) & 1u))
             continue;
         if ((cur >> k) & 1u) {
+            if (CB_KB_WHITE[k] != 0xFF && cb_kb_mod) {
+                cb_kb_pick |= 1u << CB_KB_WHITE[k];
+                continue;
+            }
             if (CB_KB_WHITE[k] != 0xFF) {
                 uint32_t d = CB_KB_WHITE[k];
                 int32_t m = d == 0u ? cb_tn - 2 : cb_tn + 12 * (int32_t)((d - 1u) / 7u) + CB_NAT[(d - 1u) % 7u];
                 cb_kb_note[k] = (uint8_t)m;
                 trk_note_on(&trk[CB_ACC], (uint32_t)m, 96);
+                cb_rec_key(k, m);
             } else if (CB_KB_BLACK[k])
                 cb_grito(CB_KB_BLACK[k] - 1u);
             cb_kb_lit |= 1u << k;
         } else {
             if (CB_KB_WHITE[k] != 0xFF && cb_kb_note[k])
                 trk_note_off(&trk[CB_ACC], cb_kb_note[k]);
+            if (cb_kr_ev[k]) {
+                if (cb_rec_st == 2u)
+                    cb_rtmp.e[cb_kr_ev[k] - 1u].len = (uint8_t)cb_kr_len(k);
+                cb_kr_ev[k] = 0;
+            }
             cb_kb_note[k] = 0;
             cb_kb_lit &= ~(1u << k);
         }
     }
 }
+/* antes de tocar el paso cb_step (el número cb_nsteps desde PLAY): empezar o terminar la grabación */
+static void cb_rec_step(void)
+{
+    if (cb_rec_st == 1u && !(cb_step % 16u)) {
+        cb_rec_st = 2;
+        cb_rec_g0 = cb_nsteps;
+        cb_rtmp.n = 0;
+        memset(cb_kr_ev, 0, sizeof cb_kr_ev);
+        cb_acc_off_req = 1;              /* (lo que dejó sonando la melodía de la canción) */
+    }
+    if (cb_rec_st != 2u)
+        return;
+    if (cb_nsteps - cb_rec_g0 >= CB_RECLEN) {
+        uint32_t k;
+        for (k = 0; k < 27u; k++)       /* las que siguen apretadas: hasta aquí */
+            if (cb_kr_ev[k]) {
+                cb_rtmp.e[cb_kr_ev[k] - 1u].len = (uint8_t)cb_kr_len(k);
+                cb_kr_ev[k] = 0;
+            }
+        cb_rec_st = 0;
+        if (cb_rtmp.n) {
+            cb_rec = cb_rtmp;
+            cb_rec_done = 1;
+        } else
+            cb_rec_done = 2;
+    } else
+        cb_rec_bar = (uint8_t)(1u + (cb_nsteps - cb_rec_g0) / 16u);
+}
+static volatile uint8_t cb_reroll_req;   /* cumbia_ui.c: la canción con una parte nueva (cb_reroll_id), en el audio */
+static cb_id_t cb_reroll_id;
 
 static void cumbia_tick(uint32_t n)
 {
@@ -876,9 +1037,25 @@ static void cumbia_tick(uint32_t n)
                 trk_note_off(&trk[CB_ACC], k);
         memset(cb_on[CB_ACC], 0, sizeof cb_on[CB_ACC]);
     }
+    if (cb_reroll_req) {                                      /* (aquí: el audio no lee la canción a medias) */
+        if (cb_reroll_id.acc != cb_id.acc)
+            cb_rec.n = 0;                                     /* otro acordeón: el tuyo se borra */
+        cb_apply(&cb_reroll_id);
+        cb_reroll_req = 0;
+    }
+    if (cb_rec_req) {
+        if (cb_rec_req == 1u && !cb_rec_st)
+            cb_rec_st = 1;
+        else if (cb_rec_req == 2u)
+            cb_rec_st = 0;
+        cb_rec_req = 0;
+    }
+    if (cb_rec_st && !(cb_play && song.playing))
+        cb_rec_st = 0;                                        /* se paró: no se grabó */
     if (cb_play && song.playing) {
         if (cb_step == 0) {                                   /* PLAY: el paso 0 ahora */
             cb_len16 = cb_len16_now();
+            cb_rec_step();
             cb_play_step(0);
             cb_step = 1;
             cb_pos = 0;
@@ -894,6 +1071,7 @@ static void cumbia_tick(uint32_t n)
                 cbc.corte = 0;
                 cb_levels();
             }
+            cb_rec_step();
             cb_play_step(cb_step++);
             cb_nsteps++;
         }
