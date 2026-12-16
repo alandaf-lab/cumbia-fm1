@@ -108,7 +108,20 @@ jobs:
             --notes "CUMBIA $NEW_RELEASE para el M-VAVE FM-1 (identidad FM-1_925). Se instala desde https://alandaf-lab.github.io/cumbia-fm1/webapp/installer/, que también escribe los sonidos (percusión y gritos) después del firmware."
 
       - name: Armar el instalador web
-        run: python3 web/make_site.py build/felucca.fwsc "0.1-${GITHUB_SHA::7}" site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # la página instala siempre la última versión publicada (RELEASE); lo que está en main sin publicar
+          # va a /beta/ (pocketcumbia.com/beta/webapp/installer/), para probarlo antes de sacarlo
+          V=$(cat RELEASE 2>/dev/null | tr -d ' \n')
+          if [ -z "$NEW_RELEASE" ] && [ -n "$V" ] && gh release download "v$V" -p cumbia.fwsc -D build/rel 2>/dev/null; then
+            python3 web/make_site.py build/rel/cumbia.fwsc "$V" site
+            python3 web/make_site.py build/felucca.fwsc "beta-${GITHUB_SHA::7}" build/sitebeta
+            mkdir -p site/beta
+            cp -r build/sitebeta/webapp build/sitebeta/firmware site/beta/
+          else
+            python3 web/make_site.py build/felucca.fwsc "0.1-${GITHUB_SHA::7}" site
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

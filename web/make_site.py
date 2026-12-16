@@ -51,6 +51,8 @@ def main(pkg, version, out):
         strip_module((HERE / "fm1backup.js").read_text(encoding="utf-8"))
     name = f"felucca-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
     rel = (HERE.parent / "RELEASE").read_text().strip() if (HERE.parent / "RELEASE").exists() else version   # cumbia: la versión a la vista
+    if version.startswith("beta-"):                 # (la de prueba se dice de prueba)
+        rel = "1.2 BETA " + version[5:]
     meta = json.dumps({"version": version, "release": rel, "product": product, "pkg": "../../firmware/" + name})
     kit = (HERE / "kit_perc.js").read_text(encoding="utf-8") + (HERE / "gritos.js").read_text(encoding="utf-8")   # cumbia
     for mark in ("/*LIB*/", "/*META*/", "/*KIT*/"):

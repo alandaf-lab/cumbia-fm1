@@ -141,6 +141,19 @@ int main(int argc, char **argv)
         run_ms(1500);
         shot(d, "d_cholombiana");
     }
+    cb_kb_lit |= 1u;                     /* una tecla blanca: toca el Rebelde del Acordeón */
+    run_ms(600);
+    shot(d, "e_rebelde");
+    run_ms(316);
+    shot(d, "e2_rebelde");
+    host_enc[panel.enc[EN_SELECT]] = -1;  /* el último color: REBELDE */
+    run_ms(400);
+    shot(d, "f_modo_rebelde");
+    run_ms(316);
+    shot(d, "f2_modo_rebelde");
+    cb_kb_lit = 0;
+    run_ms(1500);
+    shot(d, "g_modo_rebelde_baile");
     printf("pantallas en %s\n", d);
     return 0;
 }

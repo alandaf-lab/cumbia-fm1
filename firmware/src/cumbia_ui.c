@@ -20,12 +20,21 @@
 #include "cumbia_gfx.h"
 
 static const uint32_t CB_COLORS[8] = {0xFFFFFF, 0x7CFFB2, 0xFFB000, 0x55E0FF, 0xFF6EC7, 0xFF4A3D, 0x8C9EFF, 0xFFE94D};
-static const char *const CB_COLOR_NAMES[8] = {"BLANCO", "VERDE", "AMBAR", "CIAN", "ROSA", "ROJO", "AZUL", "AMARILLO"};
+static const char *const CB_COLOR_NAMES[9] = {"BLANCO", "VERDE", "AMBAR", "CIAN", "ROSA", "ROJO", "AZUL", "AMARILLO", "REBELDE"};
+/* REBELDE: el último color de SELECT. Cada cosa de la pantalla con su color, de la paleta de los carteles sonideros,
+ * y el Rebelde del Acordeón por capas (tools/gen_rebelde.py) */
+#define CB_NCOL 9u
+#define CB_REB 8u
+enum { P_ROSA, P_VERDE, P_AMARILLO, P_CIAN, P_NARANJA, P_MORADO, CB_NPAL };
+static const uint32_t CB_PAL[CB_NPAL] = {0xFF4FA3, 0x3DFF8B, 0xFFE53D, 0x3DD9FF, 0xFF8A3D, 0xB36BFF};
 static struct {
     uint8_t color;
     uint16_t fg, mid, dim, bg;
     uint16_t ramp[16];                   /* el fondo -> el color, para las máscaras */
     uint16_t rdim[16];                   /* el fondo -> el color tenue */
+    uint16_t pr[CB_NPAL][16];            /* REBELDE: una rampa por color de la paleta */
+    uint8_t rbl, rbl_f;                  /* el Rebelde en el panel (se tocan las blancas) y su cuadro */
+    uint32_t rbl_t;                      /* la última vez que sonó una blanca */
     uint8_t dirty;                       /* bits: 1 encabezado, 2 panel, 4 pie */
     uint8_t fresh;                       /* la primera canción aún no suena: el PLAY tira el dado */
     uint8_t dice, dice_t;                /* el dado rodando: cuadros que faltan */
@@ -49,10 +58,12 @@ static uint16_t cb_rgb(uint32_t c, uint32_t k)   /* el color a k / 15 */
 }
 static void cb_theme(void)
 {
-    uint32_t k, c = CB_COLORS[cbu.color & 7u];
+    uint32_t k, p, c = cbu.color == CB_REB ? CB_PAL[P_CIAN] : CB_COLORS[cbu.color & 7u];
     for (k = 0; k < 16u; k++) {
         cbu.ramp[k] = cb_rgb(c, k);
         cbu.rdim[k] = cb_rgb(c, k * 6u / 15u);
+        for (p = 0; p < CB_NPAL; p++)
+            cbu.pr[p][k] = cb_rgb(CB_PAL[p], k);
     }
     cbu.fg = cbu.ramp[15];
     cbu.mid = cb_rgb(c, 10);
@@ -64,7 +75,12 @@ static void cb_theme(void)
     cbu.dirty = 7;
 }
 
+/* el color de cada cosa: en REBELDE el suyo de la paleta, en los demás el elegido */
+static uint32_t cb_base(uint32_t p) { return cbu.color == CB_REB ? CB_PAL[p] : CB_COLORS[cbu.color & 7u]; }
+static const uint16_t *cb_rp(uint32_t p) { return cbu.color == CB_REB ? cbu.pr[p] : cbu.ramp; }
+
 /* una pieza de CB_GFX en el lienzo (x, y: su esquina) */
+static uint8_t cb_spr_over;              /* capas: los bordes tenues no tapan lo que ya está pintado */
 static void cb_spr(int32_t x, int32_t y, uint32_t id, const uint16_t *ramp)
 {
     const cb_spr_t *s = &CB_SPR[id];
@@ -80,8 +96,11 @@ static void cb_spr(int32_t x, int32_t y, uint32_t id, const uint16_t *ramp)
         run = (b & 7u) + 1u;
         while (run-- && k < n) {
             int32_t px = x + (int32_t)(k % w), py = y + (int32_t)(k / w) + cv_oy;
-            if ((uint32_t)px < cv_w && (uint32_t)py < cv_h)
-                cv_px[(uint32_t)py * cv_w + (uint32_t)px] = swap16(ramp[v]);
+            if ((uint32_t)px < cv_w && (uint32_t)py < cv_h) {
+                uint16_t *q = &cv_px[(uint32_t)py * cv_w + (uint32_t)px];
+                if (!cb_spr_over || v >= 8u || !*q)
+                    *q = swap16(ramp[v]);
+            }
             k++;
         }
     }
@@ -346,7 +365,7 @@ static void cb_ui_input(void)
         cb_say2("BAJO", CB_BAJO_NAMES[cbc.bajo]);
     }
     if ((e = panel_enc(EN_SELECT)) != 0) {
-        cbu.color = (uint8_t)(((int32_t)cbu.color + (e > 0 ? 1 : 7)) % 8);
+        cbu.color = (uint8_t)(((int32_t)cbu.color + (e > 0 ? 1 : (int32_t)CB_NCOL - 1)) % (int32_t)CB_NCOL);
         cb_theme();
         cb_say2("COLOR", CB_COLOR_NAMES[cbu.color]);
     }
@@ -412,15 +431,15 @@ static uint32_t cb_sec_of(uint32_t g)
         i++;
     return i;
 }
-static void cb_card(int32_t x, int32_t y, uint32_t icon, const char *val, int hot)   /* icon SPR_N: "BPM" */
+static void cb_card(int32_t x, int32_t y, uint32_t icon, const char *val, int hot, uint32_t p)   /* icon SPR_N: "BPM" */
 {
-    cv_rrect(x, y, 57, 44, 6, hot ? cbu.dim : cb_rgb(CB_COLORS[cbu.color & 7u], 2), 0);
+    cv_rrect(x, y, 57, 44, 6, cb_rgb(cb_base(p), hot ? 5u : 2u), 0);
     if (icon < SPR_N)
-        cb_spr(x + 16, y + 2, icon, cbu.ramp);
+        cb_spr(x + 16, y + 2, icon, cb_rp(p));
     else
     {                                    /* "BPM" con el peso de los íconos: más grande y en negrita (dos pasadas) */
-        cb_text_c(x + 28, y + 4, &AF_M, "BPM", cbu.fg);
-        cb_text_c(x + 29, y + 4, &AF_M, "BPM", cbu.fg);
+        cb_text_c(x + 28, y + 4, &AF_M, "BPM", cb_rp(p)[15]);
+        cb_text_c(x + 29, y + 4, &AF_M, "BPM", cb_rp(p)[15]);
     }
     cb_text_c(x + 28, y + 26, &AF_S, val, 0xFFFF);        /* los valores en blanco: se leen en todos los colores */
 }
@@ -430,22 +449,22 @@ static void cb_draw_head(void)
     char b[24];
     uint32_t i;
     cv_begin(240, 76, 0);
-    cb_spr(6, 2, SPR_LOGO_ENCABEZADO_20PX, cbu.ramp);
+    cb_spr(6, 2, SPR_LOGO_ENCABEZADO_20PX, cb_rp(P_ROSA));
     if (cbu.msg_t > 0)                   /* lo que se está moviendo */
-        cb_text_c(120, 3, &AF_M, cbu.msg, cbu.fg);
+        cb_text_c(120, 3, &AF_M, cbu.msg, cb_rp(P_AMARILLO)[15]);
     else if (song.playing && cb.nsec)    /* la parte de la canción */
-        cb_text_c(120, 3, &AF_M, CB_ROLE_NAME[cb.sec[cb_sec_of(cb_step)].role & 3u], cbu.mid);
+        cb_text_c(120, 3, &AF_M, CB_ROLE_NAME[cb.sec[cb_sec_of(cb_step)].role & 3u], cb_rp(P_AMARILLO)[10]);
     else {
         cb_num(b, cbu.songs ? cbu.songs : 1, "CANCION ");
-        cb_text_c(120, 3, &AF_M, b, cbu.mid);
+        cb_text_c(120, 3, &AF_M, b, cb_rp(P_AMARILLO)[10]);
     }
     if (cbc.eco)
-        cb_spr(196, 2, SPR_GRITOS_16, cbu.ramp);
+        cb_spr(196, 2, SPR_GRITOS_16, cb_rp(P_NARANJA));
     if (song.playing)                    /* reproducción: un triángulo */
         for (i = 0; i < 12u; i++)
-            cv_rect(218 + (int32_t)i, 4 + (int32_t)i / 2, 1, 12 - (int32_t)i, cbu.fg);
+            cv_rect(218 + (int32_t)i, 4 + (int32_t)i / 2, 1, 12 - (int32_t)i, cb_rp(P_VERDE)[15]);
     else
-        cv_rect(218, 5, 10, 10, cbu.dim);
+        cv_rect(218, 5, 10, 10, cb_rp(P_VERDE)[5]);
     if (cbu.page) {                      /* la mezcla */
         static const uint8_t IC[NPART] = {SPR_N, SPR_N, SPR_N, SPR_GRITOS_24};
         static const char *const LB[NPART] = {"ACOR", "BAJO", "PERC", "VOZ"};
@@ -456,9 +475,9 @@ static void cb_draw_head(void)
                 b[0] = 'M', b[1] = 0;
             else if (cb_solo == i)
                 b[0] = 'S', b[1] = 0;
-            cv_rrect(x, 28, 57, 44, 6, cb_rgb(CB_COLORS[cbu.color & 7u], 2), 0);   /* (como las otras tarjetas) */
+            cv_rrect(x, 28, 57, 44, 6, cb_rgb(cb_base(i), 2), 0);   /* (como las otras tarjetas) */
             (void)IC;
-            cb_text_c(x + 28, 31, &AF_S, LB[i], cbu.fg);
+            cb_text_c(x + 28, 31, &AF_S, LB[i], cb_rp(i)[15]);
             cb_text_c(x + 28, 49, &AF_M, b, 0xFFFF);
         }
         cv_blit(0, 0);
@@ -469,23 +488,31 @@ static void cb_draw_head(void)
         ;
     b[i++] = '%';
     b[i] = 0;
-    cb_card(3, 28, SPR_FX_REBAJADA, b, cbc.reb != 0);
+    cb_card(3, 28, SPR_FX_REBAJADA, b, cbc.reb != 0, P_ROSA);
     cb_num(b, cbc.rev * 5, "");
-    cb_card(62, 28, SPR_FX_REVERB, b, 0);
+    cb_card(62, 28, SPR_FX_REVERB, b, 0, P_VERDE);
     cb_num(b, (int32_t)cb_bpm_now(), "");
-    cb_card(121, 28, SPR_N, b, cbc.bpm != 0);
-    cb_card(180, 28, SPR_FX_TONO, CB_KEY_NAMES[cbc.key], 0);
+    cb_card(121, 28, SPR_N, b, cbc.bpm != 0, P_AMARILLO);
+    cb_card(180, 28, SPR_FX_TONO, CB_KEY_NAMES[cbc.key], 0, P_CIAN);
     cv_blit(0, 0);
 }
 static void cb_draw_panel(void)
 {
     cv_begin(240, 122, 0);
-    cb_spr(4, 33, SPR_ACORDEON_0 + cbu.card_l, cbu.ramp);
-    if (cbc.bb)
-        cb_spr(78, 19, SPR_DJ_0 + cbu.dancer % 4u, cbu.ramp);   /* (84 x 90: del tamaño del bailarín) */
+    cb_spr(4, 33, SPR_ACORDEON_0 + cbu.card_l, cb_rp(P_NARANJA));
+    if (cbu.rbl) {                       /* el Rebelde del Acordeón, mientras se tocan las blancas: sus 4 capas */
+        static const uint8_t L[4] = {SPR_REBELDE_AC_0, SPR_REBELDE_FL_0, SPR_REBELDE_ZA_0, SPR_REBELDE_CU_0};
+        static const uint8_t LP[4] = {P_ROSA, P_NARANJA, P_AMARILLO, P_CIAN};
+        uint32_t k;
+        cb_spr_over = 1;
+        for (k = 0; k < 4u; k++)
+            cb_spr(88, 13, L[k] + cbu.rbl_f, cbc.cinta ? cbu.rdim : cb_rp(LP[k]));
+        cb_spr_over = 0;
+    } else if (cbc.bb)
+        cb_spr(78, 19, SPR_DJ_0 + cbu.dancer % 4u, cb_rp(P_MORADO));   /* (84 x 90: del tamaño del bailarín) */
     else
-        cb_spr(88, 13, (cbu.chola ? SPR_CHOLA_0 : SPR_BAILARIN_0) + cbu.dancer % 8u, cbc.cinta ? cbu.rdim : cbu.ramp);
-    cb_spr(164, 33, cbu.rkind + cbu.card_r, cbu.ramp);
+        cb_spr(88, 13, (cbu.chola ? SPR_CHOLA_0 : SPR_BAILARIN_0) + cbu.dancer % 8u, cbc.cinta ? cbu.rdim : cb_rp(P_MORADO));
+    cb_spr(164, 33, cbu.rkind + cbu.card_r, cb_rp(P_VERDE));
     {                                    /* los efectos push que suenan: sus íconos arriba a la izquierda */
         int32_t x = 8;
         uint32_t k;
@@ -506,7 +533,7 @@ static void cb_draw_foot(void)
     uint32_t i, len = cb.nsec ? cb.start[cb.nsec] : 1u, x0 = 44, w = 192;
     uint32_t pos = song.playing ? cb_step : 0u;
     cv_begin(240, 38, 0);
-    cb_spr(4, 3, SPR_DADO_0 + (cbu.dice ? 10u - cbu.dice : 0u), cbu.ramp);
+    cb_spr(4, 3, SPR_DADO_0 + (cbu.dice ? 10u - cbu.dice : 0u), cb_rp(P_AMARILLO));
     for (i = 0; i < cb.nsec; i++) {
         uint32_t a = x0 + cb.start[i] * w / len, b = x0 + cb.start[i + 1u] * w / len;
         int cur = song.playing && cb_sec_of(pos) == i;
@@ -594,6 +621,20 @@ static void cb_follow(void)
             r = tam || tim ? 2u : 1u;
         else if (st % 2u)
             r = 0;
+    }
+    {                                    /* el Rebelde: mientras suena una blanca, y un rato después de soltar */
+        uint32_t k, white = 0, on, f;
+        for (k = 0; k < 27u; k++)
+            if (CB_KB_WHITE[k] != 0xFF && ((cb_kb_lit >> k) & 1u))
+                white = 1;
+        if (white)
+            cbu.rbl_t = fm1_ms;
+        on = white || (cbu.rbl && fm1_ms - cbu.rbl_t < 700u);
+        f = song.playing ? d % 8u : fm1_ms / 150u % 8u;   /* con la canción, a sus pasos; sola, a su ritmo */
+        if (on != cbu.rbl || (on && f != cbu.rbl_f))
+            cbu.dirty |= 2;
+        cbu.rbl = (uint8_t)on;
+        cbu.rbl_f = (uint8_t)f;
     }
     if (d != cbu.dancer || l != cbu.card_l || r != cbu.card_r || kind != cbu.rkind)
         cbu.dirty |= 2;
