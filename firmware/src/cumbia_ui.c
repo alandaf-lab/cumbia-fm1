@@ -75,6 +75,14 @@ static void cb_theme(void)
     cbu.dirty = 7;
 }
 
+static int cb_white_on(void)             /* suena una tecla blanca (el acordeón) */
+{
+    uint32_t k;
+    for (k = 0; k < 27u; k++)
+        if (CB_KB_WHITE[k] != 0xFF && ((cb_kb_lit >> k) & 1u))
+            return 1;
+    return 0;
+}
 /* el color de cada cosa: en REBELDE el suyo de la paleta, en los demás el elegido */
 static uint32_t cb_base(uint32_t p) { return cbu.color == CB_REB ? CB_PAL[p] : CB_COLORS[cbu.color & 7u]; }
 static const uint16_t *cb_rp(uint32_t p) { return cbu.color == CB_REB ? cbu.pr[p] : cbu.ramp; }
@@ -249,7 +257,9 @@ static void cb_ui_input(void)
                 cbu.map = 0;
                 lcd_fill(0, 198, 240, 4, 0);
                 cbu.dirty = 7;
-            } else {
+            } else if (cbu.color == CB_REB)
+                cb_say("EL REBELDE DEL ACORDEON");   /* (en REBELDE no hay cholombianos) */
+            else {
                 cbu.chola ^= 1u;
                 cb_say(cbu.chola ? "LA CHOLOMBIANA" : "EL CHOLOMBIANO");
                 cbu.dirty |= 3;
@@ -500,7 +510,7 @@ static void cb_draw_panel(void)
 {
     cv_begin(240, 122, 0);
     cb_spr(4, 33, SPR_ACORDEON_0 + cbu.card_l, cb_rp(P_NARANJA));
-    if (cbu.rbl) {                       /* el Rebelde del Acordeón, mientras se tocan las blancas: sus 4 capas */
+    if (cbu.rbl && !(cbc.bb && !cb_white_on())) {   /* el Rebelde del Acordeón: sus 4 capas (con el boom bap, el DJ, salvo si tocas) */
         static const uint8_t L[4] = {SPR_REBELDE_AC_0, SPR_REBELDE_FL_0, SPR_REBELDE_ZA_0, SPR_REBELDE_CU_0};
         static const uint8_t LP[4] = {P_ROSA, P_NARANJA, P_AMARILLO, P_CIAN};
         uint32_t k;
@@ -623,14 +633,13 @@ static void cb_follow(void)
             r = 0;
     }
     {                                    /* el Rebelde: mientras suena una blanca, y un rato después de soltar */
-        uint32_t k, white = 0, on, f;
-        for (k = 0; k < 27u; k++)
-            if (CB_KB_WHITE[k] != 0xFF && ((cb_kb_lit >> k) & 1u))
-                white = 1;
+        uint32_t white = (uint32_t)cb_white_on(), on, f;
         if (white)
             cbu.rbl_t = fm1_ms;
-        on = white || (cbu.rbl && fm1_ms - cbu.rbl_t < 700u);
-        f = song.playing ? d % 8u : fm1_ms / 150u % 8u;   /* con la canción, a sus pasos; sola, a su ritmo */
+        on = white || (cbu.rbl && fm1_ms - cbu.rbl_t < 700u) || (cbu.color == CB_REB && !cbc.bb);   /* (en REBELDE, siempre él) */
+        f = song.playing ? d % 8u                          /* con la canción, a sus pasos */
+            : white || fm1_ms - cbu.rbl_t < 700u ? fm1_ms / 150u % 8u   /* tocando sin canción, a su ritmo */
+            : cbu.rbl_f;                                   /* parado: quieto, como los cholombianos */
         if (on != cbu.rbl || (on && f != cbu.rbl_f))
             cbu.dirty |= 2;
         cbu.rbl = (uint8_t)on;

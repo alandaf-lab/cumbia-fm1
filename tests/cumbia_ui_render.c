@@ -153,7 +153,11 @@ int main(int argc, char **argv)
     shot(d, "f2_modo_rebelde");
     cb_kb_lit = 0;
     run_ms(1500);
-    shot(d, "g_modo_rebelde_baile");
+    shot(d, "g_modo_rebelde_solo");      /* en REBELDE el único personaje es él */
+    cb_press(B_SEQ);
+    run_ms(1500);
+    shot(d, "h_modo_rebelde_boombap");   /* con el boom bap, el DJ */
+    cb_press(B_SEQ);
     printf("pantallas en %s\n", d);
     return 0;
 }
