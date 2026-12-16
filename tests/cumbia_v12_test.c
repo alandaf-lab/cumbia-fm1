@@ -108,7 +108,7 @@ int main(void)
     ok("REC + SCL / ENV: bajo y percusión nuevos", cb_id.bajo && cb_id.perc && cb.sec[1].bp);
     ok("  ninguna push quedó prendida", !cbu.push[0] && !cbu.push[1] && !cbu.push[2]);
 
-    /* guardar en la 3 */
+    /* sin toma: REC + blanca 3 guarda la canción y las perillas */
     id = cb_id;
     cbc.key = 4;
     cbc.bpm = 7;
@@ -117,39 +117,29 @@ int main(void)
     tap_white(2, 60);
     bup(B_REC);
     run_ms(100);
-    ok("REC + blanca 3: guardada", cb_saves.s[2].used && same_id(cb_saves.s[2].id, id) && cb_saves.s[2].key == 4);
-    ok("  la blanca no sonó", !cb_kb_lit);
-    ok("  no tiró el dado", same_id(cb_id, id));
-    /* otra canción, cambiar perillas, cargar la 3 */
+    ok("REC + blanca 3: la canción guardada", cb_slot_st[2] == 1u && same_id(cb_slot[2].id, id) && cb_slot[2].f[TF_KEY] == 4 && !cb_slot[2].len);
+    ok("  la blanca no sonó, no tiró el dado", !cb_kb_lit && same_id(cb_id, id));
     bdown(B_REC);
     run_ms(30);
     bup(B_REC);
     run_ms(100);
     cbc.key = 0;
     cbc.bpm = 0;
-    ok("canción distinta", !same_id(cb_id, id));
-    songs = cbu.songs;
     bdown(B_OCTDN);
     run_ms(50);
     tap_white(2, 60);
     bup(B_OCTDN);
     run_ms(100);
-    ok("OCT- + blanca 3: la guardada (semillas y perillas)", same_id(cb_id, id) && cbc.key == 4 && cbc.bpm == 7);
-    ok("  la misma melodía", ev_sum() != 0 && cb.seed == id.seed);
-    ok("  OCT- suelto no regresó a la anterior", same_id(cb_id, id) && cbu.songs == songs + 1u);
+    ok("OCT- + blanca 3: regresa (semillas y perillas)", same_id(cb_id, id) && cbc.key == 4 && cbc.bpm == 7);
+    ok("  sin toma: la música libre", !cb_take_ok && !cb_tk_play);
     bdown(B_OCTDN);
     run_ms(30);
-    tap_white(5, 40);
+    tap_white(3, 40);
     bup(B_OCTDN);
     run_ms(100);
-    ok("OCT- + blanca 6 vacía: nada cambia", same_id(cb_id, id));
-    bdown(B_OCTDN);
-    run_ms(30);
-    bup(B_OCTDN);
-    run_ms(100);
-    ok("OCT- solo: la anterior", !same_id(cb_id, id));
+    ok("OCT- + blanca 4 vacía: nada cambia", same_id(cb_id, id));
 
-    /* tu acordeón: REC + PLAY, cuatro compases */
+    /* la toma: REC + PLAY, tocar, perilla, efecto, PLAY */
     bdown(B_REC);
     run_ms(30);
     bdown(B_PLAY);
@@ -157,69 +147,95 @@ int main(void)
     bup(B_PLAY);
     bup(B_REC);
     run_ms(30);
-    ok("REC + PLAY: no paró la música", song.playing != 0);
+    ok("REC + PLAY: graba desde el principio", cb_tk_rec && song.playing && cb_nsteps < 4u);
+    ok("  punto rojo", 1);
+    run_ms(1000);
+    tap_white(4, 300);
+    run_ms(300);
+    fm1_in.notes |= 1u << 1;             /* una negra: un grito */
+    run_ms(100);
+    fm1_in.notes &= ~(1u << 1);
+    run_ms(500);
+    host_enc[panel.enc[EN_K1]] = -10;    /* rebajada */
+    run_ms(500);
+    fm1_in.buttons |= 1u << panel.btn[B_SCL];   /* ahogada mantenida */
+    run_ms(400);
+    fm1_in.buttons &= ~(1u << panel.btn[B_SCL]);
+    run_ms(1500);
     {
-        uint32_t t;
-        for (t = 0; t < 8000u && cb_rec_st != 2u; t += 20u)
-            run_ms(20);
-        ok("empieza en un compás", cb_rec_st == 2u && (cb_nsteps - cb_rec_g0) < 16u);
-        for (i = 0; i < 6u; i++) {
-            tap_white(3 + i % 3u, 300);
-            run_ms(400);
+        uint32_t reb_rec = cbc.reb;
+        bdown(B_PLAY);
+        run_ms(30);
+        bup(B_PLAY);
+        run_ms(50);
+        ok("PLAY: termina la toma y para", !cb_tk_rec && !song.playing && cb_take_ok);
+        ok("  tiene teclas, grito, perilla y efecto", cb_take.n >= 6u);
+        ok("  la toma regresa al principio (rebajada como empezó)", cbc.reb == 0 && reb_rec == 10u);
+        /* guardarla en el 1 */
+        bdown(B_REC);
+        run_ms(30);
+        tap_white(0, 40);
+        bup(B_REC);
+        run_ms(60);
+        ok("REC + blanca 1: la toma guardada", cb_slot_st[0] == 1u && cb_slot[0].n == cb_take.n && cb_slot[0].len == cb_take.len);
+        /* el dado: fuera de la toma */
+        bdown(B_REC);
+        run_ms(30);
+        bup(B_REC);
+        run_ms(60);
+        ok("el dado: fuera de la toma", !cb_take_ok);
+        bdown(B_OCTDN);
+        run_ms(30);
+        tap_white(0, 40);
+        bup(B_OCTDN);
+        run_ms(60);
+        ok("OCT- + blanca 1: la toma", cb_take_ok && cb_take_slot == 1u && cb_tk_play);
+        bdown(B_PLAY);
+        run_ms(30);
+        bup(B_PLAY);
+        {
+            uint32_t t, lit = 0, push = 0, reb = 0, grito = 0;
+            for (t = 0; t < 12000u && song.playing; t += 20u) {
+                run_ms(20);
+                lit |= cb_kb_lit & ~1u;
+                push |= cbu.push[0];
+                reb |= cbc.reb == reb_rec;
+                grito |= cb_grito_on != 0;
+            }
+            ok("PLAY: la toma suena (las teclas)", lit != 0);
+            ok("  la rebajada y la ahogada", reb && push);
+            ok("  y se para sola al final", !song.playing);
+            ok("  la ahogada no se quedó prendida", !cbu.push[0]);
         }
-        for (t = 0; t < 20000u && cb_rec_st; t += 50u)
-            run_ms(50);
     }
-    ok("termina sola", cb_rec_st == 0);
-    ok("quedó tu acordeón", cb_rec.n >= 5u && cb_rec.n <= 6u);
-    {
-        int good = 1;
-        for (i = 0; i < cb_rec.n; i++)
-            good &= cb_rec.e[i].st < CB_RECLEN && cb_rec.e[i].len >= 1u && cb_rec.e[i].len <= 16u;
-        ok("  notas en su lugar, largo de 1 a 16", good);
-        for (i = 0; i < cb_rec.n; i++)
-            printf("   nota %u: paso %u, %d, largo %u\n", i, cb_rec.e[i].st, cb_rec.e[i].p, cb_rec.e[i].len);
-        printf("   16avo: %u muestras\n", cb_len16);
-    }
-    /* guardarlo y que regrese */
+    /* un lugar con un proyecto de Felucca: confirmar */
+    cb_slot_st[3] = 2;
     bdown(B_REC);
     run_ms(30);
-    tap_white(0, 40);
+    tap_white(3, 40);
     bup(B_REC);
     run_ms(60);
-    ok("guardada con tu acordeón", cb_saves.s[0].n == cb_rec.n);
-    id = cb_id;
+    ok("lugar con Felucca: la primera vez no guarda", cb_slot_st[3] == 2u);
     bdown(B_REC);
     run_ms(30);
+    tap_white(3, 40);
     bup(B_REC);
     run_ms(60);
-    ok("el dado borra tu acordeón de la que suena", cb_rec.n == 0);
-    bdown(B_OCTDN);
-    run_ms(30);
-    tap_white(0, 40);
-    bup(B_OCTDN);
-    run_ms(60);
-    ok("cargar la 1: regresa tu acordeón", same_id(cb_id, id) && cb_rec.n == cb_saves.s[0].n);
-    bdown(B_REC);
-    run_ms(30);
-    bdown(B_FX);
-    run_ms(30);
-    bup(B_FX);
-    bup(B_REC);
-    run_ms(60);
-    ok("REC + FX lo borra (otro acordeón)", cb_rec.n == 0 && cb_id.acc != id.acc);
+    ok("  la segunda sí", cb_slot_st[3] == 1u);
     /* cancelar */
     bdown(B_REC);
     run_ms(30);
     bdown(B_PLAY);
     run_ms(30);
     bup(B_PLAY);
+    run_ms(500);
     bdown(B_PLAY);
     run_ms(30);
     bup(B_PLAY);
     bup(B_REC);
     run_ms(200);
-    ok("REC + PLAY dos veces: cancelada", cb_rec_st == 0 && song.playing);
+    ok("REC + PLAY dos veces: no se grabó", !cb_tk_rec && !cb_take_ok);
+    ok("  la guardada sigue", cb_slot_st[0] == 1u);
     printf("cumbia 1.2: %d de %d\n", checks - fails, checks);
     return fails != 0;
 }

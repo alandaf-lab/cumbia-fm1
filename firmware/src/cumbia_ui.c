@@ -50,7 +50,7 @@ static struct {
     uint8_t map, home_arm;               /* HOME (mantener): el mapa de los botones mientras se sostiene */
     uint32_t home_t;
     uint8_t mrec, moct, mused;           /* 1.2: REC / OCT- mantenidos (los modificadores); se usaron con otra tecla */
-    uint8_t rec_shown;                   /* el compás de la grabación en el encabezado */
+    uint8_t rec_blink;                   /* el punto rojo de la grabación: prendido */
 } cbu = {0};
 
 static uint16_t cb_rgb(uint32_t c, uint32_t k)   /* el color a k / 15 */
@@ -201,129 +201,279 @@ static const struct { uint8_t btn, pf, icon; const char *name; } CB_PUSH[CB_NPUS
 };
 static const char *const CB_BAJO_NAMES[5] = {"DE LA CANCION", "TUMBAO", "DUB", "CAMINADO", "SALTADO"};
 
-/* 1.2: ocho canciones guardadas (REC + blanca 1..8; OCT- + blanca, cargar). Cada una: sus semillas (cb_id_t), las
- * perillas y tu acordeón. En el flash, un objeto de storage.c: uno de los cuatro lugares de proyecto de Felucca, el
- * que ya tenga las canciones o uno vacío (nunca uno con un proyecto de Felucca: no se pierde). Se escribe con la música
- * parada (un borrado del flash calla el audio): guardar mientras suena guarda al parar */
-#define CB_NSAVE 8u
-#define CB_SAVE_MAGIC 0x31414D43u        /* "CMA1" */
+/* 1.2: las tomas. REC + PLAY graba desde el principio todo lo que pasa (teclas, gritos, efectos, perillas, la mezcla)
+ * hasta PLAY; REC + blanca 1..4 la guarda (sin toma: la canción y las perillas), OCT- + blanca la carga y PLAY la
+ * toca tal cual. En el flash, cada lugar en un objeto de storage.c: los cuatro lugares de proyecto de Felucca (el que
+ * tenga un proyecto de Felucca pide confirmar). Se escribe con la música parada (un borrado del flash calla el audio) */
+#define CB_NTOMA 4u
+#define CB_TK_MAGIC 0x32414D43u          /* "CMA2" */
+enum { TF_KEY, TF_BPM, TF_REB, TF_REV, TF_ECO, TF_BB, TF_SEMI, TF_SENT, TF_BAJO, TF_MIX0, TF_MUTE = TF_MIX0 + NPART, TF_PUSH, TCB_NF };
 typedef struct {
-    uint8_t used, key, reb, rev, eco, bb, sent, bajo;
-    int8_t bpm;
-    uint8_t n, rsv[2];
-    cb_id_t id;
-    cb_rev_t e[CB_RECN];
-} cb_save_t;
-static struct {
     uint32_t magic;
-    cb_save_t s[CB_NSAVE];
-} cb_saves;
-static uint8_t cb_save_obj = 0xFF;       /* el objeto de storage.c (0xFF: no hay lugar) */
-static uint8_t cb_save_pending;
-static void cb_saves_boot(void)
+    cb_id_t id;
+    uint8_t f[16];                       /* los controles al empezar (TCB_NF) */
+    uint32_t n, len;                     /* eventos; el largo en t8 (0: solo la canción) */
+    uint32_t ev[CB_TKN];
+} cb_take_t;
+static cb_take_t cb_take __attribute__((section(".pool")));            /* la toma de ahora (grabada o cargada) */
+static cb_take_t cb_slot[CB_NTOMA] __attribute__((section(".pool")));  /* los cuatro lugares (lo que hay en el flash) */
+static uint8_t cb_slot_st[CB_NTOMA];     /* 0 vacío, 1 una toma, 2 un proyecto de Felucca (no se pisa sin confirmar) */
+static uint8_t cb_slot_pend;             /* bit d: escribir al parar */
+static uint8_t cb_take_ok, cb_take_slot; /* hay toma; su lugar + 1 (0: nueva, sin guardar) */
+static uint8_t cb_felu_d = 0xFF;         /* confirmar: el lugar con proyecto de Felucca, cuándo se pidió */
+static uint32_t cb_felu_t;
+static uint32_t cb_tk_cf[400] __attribute__((section(".pool")));      /* los controles que se graban */
+static uint32_t cb_tk_ncf, cb_tk_fi;     /* .. cuántos; la toma que suena: el siguiente control */
+static uint8_t cb_tk_last[16];
+static uint8_t cb_tk_push;               /* los efectos push de la toma (bit k: CB_PUSH, bit 5 la cinta) */
+static void cb_fields(uint8_t *v)
+{
+    uint32_t k;
+    v[TF_KEY] = cbc.key;
+    v[TF_BPM] = (uint8_t)(cbc.bpm + 20);
+    v[TF_REB] = cbc.reb;
+    v[TF_REV] = cbc.rev;
+    v[TF_ECO] = cbc.eco;
+    v[TF_BB] = cbc.bb;
+    v[TF_SEMI] = cbc.semi;
+    v[TF_SENT] = cbc.sent;
+    v[TF_BAJO] = cbc.bajo;
+    for (k = 0; k < NPART; k++)
+        v[TF_MIX0 + k] = cb_mix[k];
+    v[TF_MUTE] = (uint8_t)((cb_mute & 15u) | (cb_solo < NPART ? cb_solo : 4u) << 4);
+    v[TF_PUSH] = 0;
+    for (k = 0; k < CB_NPUSH; k++)
+        v[TF_PUSH] |= (uint8_t)(cbu.push[k] << k);
+    v[TF_PUSH] |= (uint8_t)(cbc.cinta << 5);
+}
+static void cb_field_set(uint32_t id, uint32_t v)
+{
+    switch (id) {
+    case TF_KEY: cbc.key = (uint8_t)(v % 6u); cb_tn = CB_KEYS[cbc.key] - 3 + (int32_t)cbc.semi; break;
+    case TF_BPM: cbc.bpm = (int8_t)((int32_t)(v > 40u ? 40u : v) - 20); break;
+    case TF_REB: cbc.reb = (uint8_t)(v > 35u ? 35u : v); break;
+    case TF_REV: cbc.rev = (uint8_t)(v > 20u ? 20u : v); cb_sends(); break;
+    case TF_ECO: cbc.eco = (uint8_t)(v & 1u); cb_sends(); break;
+    case TF_BB: cbc.bb = (uint8_t)(v & 1u); cb_levels(); break;
+    case TF_SEMI: cbc.semi = (uint8_t)(v & 1u); cb_tn = CB_KEYS[cbc.key] - 3 + (int32_t)cbc.semi; break;
+    case TF_SENT: cbc.sent = (uint8_t)(v > 10u ? 10u : v); break;
+    case TF_BAJO: cbc.bajo = (uint8_t)(v > 4u ? 0u : v); break;
+    case TF_MUTE: cb_mute = (uint8_t)(v & 15u); cb_solo = (uint8_t)((v >> 4) < NPART ? v >> 4 : 0xFFu); cb_levels(); break;
+    case TF_PUSH: cb_tk_push = (uint8_t)v; break;
+    default:
+        if (id >= TF_MIX0 && id < TF_MIX0 + NPART) {
+            cb_mix[id - TF_MIX0] = (uint8_t)(v > 127u ? 127u : v);
+            cb_levels();
+        }
+    }
+    cbu.dirty |= 7;
+}
+static void cb_slots_boot(void)
 {
 #if FELUCCA_FLASH
-    uint32_t o;
-    int empty = -1;
+    uint32_t d;
     st_hdr_t h;
     if (!flash_ok)
         return;
-    for (o = 4u; o-- > 0u;) {            /* (del último lugar al primero) */
-        int c = st_current(OBJ_PROJECT0 + o, &h);
-        if (c < 0) {
-            if (empty < 0)
-                empty = (int)o;
+    for (d = 0; d < CB_NTOMA; d++) {
+        if (st_current(OBJ_PROJECT0 + d, &h) < 0)
             continue;
-        }
-        if (h.len == sizeof cb_saves && ((const uint32_t *)st_buf)[0] == CB_SAVE_MAGIC) {
-            memcpy(&cb_saves, st_buf, sizeof cb_saves);
-            cb_save_obj = (uint8_t)(OBJ_PROJECT0 + o);
-            return;
-        }
+        if (h.len <= sizeof(cb_take_t) && h.len >= offsetof(cb_take_t, ev) &&
+            ((const uint32_t *)st_buf)[0] == CB_TK_MAGIC) {
+            memset(&cb_slot[d], 0, sizeof cb_slot[d]);
+            memcpy(&cb_slot[d], st_buf, h.len);
+            cb_slot_st[d] = cb_slot[d].n <= CB_TKN ? 1u : 0u;
+        } else
+            cb_slot_st[d] = 2;
     }
-    if (empty >= 0)
-        cb_save_obj = (uint8_t)(OBJ_PROJECT0 + (uint32_t)empty);
 #endif
 }
-static void cb_saves_poll(void)          /* con la música parada */
+static void cb_slots_poll(void)          /* con la música parada */
 {
-#if FELUCCA_FLASH
-    if (!cb_save_pending || song.playing || transport_busy())
+    uint32_t d;
+    if (!cb_slot_pend || song.playing)
         return;
-    cb_save_pending = 0;
-    if (!flash_ok || cb_save_obj == 0xFF || st_save(cb_save_obj, &cb_saves, sizeof cb_saves))
-        cb_say("NO SE PUDO GUARDAR");
+#if FELUCCA_FLASH
+    if (transport_busy())
+        return;
+    for (d = 0; d < CB_NTOMA; d++)
+        if ((cb_slot_pend >> d) & 1u) {
+            uint32_t len = offsetof(cb_take_t, ev) + cb_slot[d].n * 4u;
+            if (!flash_ok || st_save(OBJ_PROJECT0 + d, &cb_slot[d], len))
+                cb_say("NO SE PUDO GUARDAR");
+        }
 #else
-    cb_save_pending = 0;
+    (void)d;
 #endif
+    cb_slot_pend = 0;
 }
-static void cb_save_to(uint32_t d)
+static void cb_take_rewind(void)         /* la toma desde el principio: la canción y los controles como empezaron */
 {
-    cb_save_t *v = &cb_saves.s[d];
-    char b[16];
-#if FELUCCA_FLASH
-    if (cb_save_obj == 0xFF) {
-        cb_say("NO HAY LUGAR");
+    uint32_t k;
+    if (!cb_take_ok)
+        return;
+    if (cb_take.id.seed && (cb_take.id.seed != cb_id.seed || cb_take.id.acc != cb_id.acc ||
+                            cb_take.id.bajo != cb_id.bajo || cb_take.id.perc != cb_id.perc))
+        cb_apply(&cb_take.id);
+    for (k = 0; k < TCB_NF; k++)
+        cb_field_set(k, cb_take.f[k]);
+    cb_tk_fi = 0;
+    cb_tk_ev = cb_take.ev;
+    cb_tk_n = cb_take.n;
+    cb_tk_play = cb_take.len != 0u;
+}
+static void cb_take_off(void)            /* fuera de la toma: la música libre */
+{
+    cb_tk_play = 0;
+    cb_tk_push = 0;
+    cb_take_ok = 0;
+    cb_take_slot = 0;
+}
+static void cb_rec_start(void)           /* REC + PLAY */
+{
+    if (song.playing)
+        seq_stop();
+    if (cbu.fresh) {
+        cb_next_seed ^= fm1_ticks();
+        cb_new_seed();
+        cb_dice();
+    }
+    cbu.fresh = 0;
+    cb_take_off();                       /* (la toma de antes se reemplaza; la guardada sigue en su lugar) */
+    cb_take.magic = CB_TK_MAGIC;
+    cb_take.id = cb_id;
+    memset(cb_take.f, 0, sizeof cb_take.f);
+    cb_fields(cb_take.f);
+    memcpy(cb_tk_last, cb_take.f, sizeof cb_tk_last);
+    cb_tk_nkb = 0;
+    cb_tk_ncf = 0;
+    cb_tk_rec = 1;
+    seq_start();
+    cb_say("GRABANDO");
+}
+static void cb_rec_end(int keep)         /* PLAY (keep) o REC + PLAY otra vez (no) */
+{
+    uint32_t a = 0, b = 0, n = 0, len = cb_t8_now() + 1u;
+    cb_tk_rec = 0;
+    if (!keep) {
+        cb_say("NO SE GRABO");
         return;
     }
-#endif
+    while ((a < cb_tk_nkb || b < cb_tk_ncf) && n < CB_TKN) {   /* las teclas y los controles, en orden */
+        if (b >= cb_tk_ncf || (a < cb_tk_nkb && CB_TK_T(cb_tk_kb[a]) <= CB_TK_T(cb_tk_cf[b])))
+            cb_take.ev[n++] = cb_tk_kb[a++];
+        else
+            cb_take.ev[n++] = cb_tk_cf[b++];
+    }
+    cb_take.n = n;
+    cb_take.len = len;
+    cb_take_ok = 1;
+    cb_take_slot = 0;
+    cb_take_rewind();
+    cb_say("TOMA LISTA");
+}
+static void cb_tk_ui(void)               /* cada cuadro: grabar los controles que cambiaron, tocar los de la toma */
+{
+    uint8_t v[16];
+    uint32_t k, now = cb_t8_now(), ph = cb_tk_rec && (fm1_ms / 300u) % 2u == 0u;
+    if (ph != cbu.rec_blink) {           /* el punto rojo */
+        cbu.rec_blink = (uint8_t)ph;
+        cbu.dirty |= 1;
+    }
+    if (cb_tk_rec && song.playing) {
+        cb_fields(v);
+        for (k = 0; k < TCB_NF; k++)
+            if (v[k] != cb_tk_last[k]) {
+                cb_tk_last[k] = v[k];
+                if (cb_tk_ncf < 400u && cb_tk_nkb + cb_tk_ncf < CB_TKN)
+                    cb_tk_cf[cb_tk_ncf++] = now << 14 | 1u << 13 | k << 8 | v[k];
+            }
+        if (cb_tk_nkb + cb_tk_ncf >= CB_TKN || cb_tk_ncf >= 400u) {
+            cb_rec_end(1);
+            cb_say("MEMORIA LLENA");
+        }
+    }
+    if (cb_tk_play && song.playing) {
+        while (cb_tk_fi < cb_take.n && CB_TK_T(cb_take.ev[cb_tk_fi]) <= now) {
+            uint32_t e = cb_take.ev[cb_tk_fi++];
+            if (CB_TK_CTL(e))
+                cb_field_set((e >> 8) & 31u, e & 255u);
+        }
+        if (now >= cb_take.len) {        /* se acabó la toma */
+            seq_stop();
+            cb_take_rewind();
+            cb_say("FIN DE LA TOMA");
+            cbu.dirty |= 7;
+        }
+    }
+}
+static void cb_save_to(uint32_t d)       /* REC + blanca d */
+{
+    char b[16];
+    if (cb_tk_rec) {
+        cb_say("PARA DE GRABAR PRIMERO");
+        return;
+    }
     if (cbu.fresh || !cb.seed) {
         cb_say("NO HAY CANCION");
         return;
     }
-    memset(v, 0, sizeof *v);
-    v->used = 1;
-    v->key = cbc.key;
-    v->reb = cbc.reb;
-    v->rev = cbc.rev;
-    v->eco = cbc.eco;
-    v->bb = cbc.bb;
-    v->sent = cbc.sent;
-    v->bajo = cbc.bajo;
-    v->bpm = cbc.bpm;
-    v->id = cb_id;
-    v->n = cb_rec.n;
-    memcpy(v->e, cb_rec.e, sizeof v->e);
-    cb_saves.magic = CB_SAVE_MAGIC;
-    cb_save_pending = 1;
-    cb_num(b, (int32_t)d + 1, "EN LA ");
-    cb_say2("GUARDADA", b);
-}
-static void cb_load_from(uint32_t d)
-{
-    const cb_save_t *v = &cb_saves.s[d];
-    char b[16];
-    uint32_t was = song.playing;
-    if (cb_saves.magic != CB_SAVE_MAGIC || !v->used) {
-        cb_num(b, (int32_t)d + 1, "LA ");
-        cb_say2(b, "ESTA VACIA");
+    if (cb_slot_st[d] == 2u && (cb_felu_d != d || fm1_ms - cb_felu_t > 4000u)) {
+        cb_felu_d = (uint8_t)d;
+        cb_felu_t = fm1_ms;
+        cb_say("HAY ALGO DE FELUCCA: OTRA VEZ");
         return;
     }
+    cb_felu_d = 0xFF;
+    if (!cb_take_ok) {                   /* sin toma: la canción y los controles como están */
+        cb_take.magic = CB_TK_MAGIC;
+        cb_take.id = cb_id;
+        memset(cb_take.f, 0, sizeof cb_take.f);
+        cb_fields(cb_take.f);
+        cb_take.f[TF_PUSH] = 0;
+        cb_take.n = 0;
+        cb_take.len = 0;
+    } else
+        cb_take.id = cb_id;              /* (las partes que se volvieron a tirar encima) */
+    memcpy(&cb_slot[d], &cb_take, offsetof(cb_take_t, ev) + cb_take.n * 4u);
+    cb_slot_st[d] = 1;
+    cb_slot_pend |= (uint8_t)(1u << d);
+    if (cb_take_ok)
+        cb_take_slot = (uint8_t)(d + 1u);
+    cb_num(b, (int32_t)d + 1, "EN EL ");
+    cb_say2("GUARDADA", b);
+}
+static void cb_load_from(uint32_t d)     /* OCT- + blanca d */
+{
+    char b[16];
+    uint32_t was = song.playing;
+    if (cb_slot_st[d] != 1u) {
+        cb_num(b, (int32_t)d + 1, "EL ");
+        cb_say2(b, cb_slot_st[d] ? "TIENE ALGO DE FELUCCA" : "ESTA VACIO");
+        return;
+    }
+    if (cb_tk_rec)
+        cb_rec_end(0);
     if (was)
         seq_stop();
     if (cb.seed) {
         cb_prev_id[cb_nprev % 8u] = cb_id;   /* (OCT- solo: regresa a la de antes) */
         cb_nprev++;
     }
-    cb_apply(&v->id);
-    cb_rec.n = v->n <= CB_RECN ? v->n : 0u;
-    memcpy(cb_rec.e, v->e, sizeof cb_rec.e);
-    cbc.key = v->key % 6u;
-    cbc.reb = v->reb > 35u ? 35u : v->reb;
-    cbc.rev = v->rev > 20u ? 20u : v->rev;
-    cbc.eco = v->eco & 1u;
-    cbc.bb = v->bb & 1u;
-    cbc.sent = v->sent > 10u ? 10u : v->sent;
-    cbc.bajo = v->bajo > 4u ? 0u : v->bajo;
-    cbc.bpm = (int8_t)(v->bpm < -20 ? -20 : v->bpm > 20 ? 20 : v->bpm);
-    cb_tn = CB_KEYS[cbc.key] - 3 + (int32_t)cbc.semi;
-    cb_sends();
-    cb_levels();
+    memcpy(&cb_take, &cb_slot[d], offsetof(cb_take_t, ev) + cb_slot[d].n * 4u);
+    cb_take_ok = 1;
+    cb_take_slot = (uint8_t)(d + 1u);
+    cb_apply(&cb_take.id);
+    cb_take_rewind();
+    if (!cb_take.len) {                  /* solo la canción: queda libre */
+        cb_tk_play = 0;
+        cb_take_ok = 0;
+    }
     cbu.fresh = 0;
     cbu.songs++;
     if (was)
         seq_start();
-    cb_num(b, (int32_t)d + 1, "CANCION ");
+    cb_num(b, (int32_t)d + 1, cb_take.len ? "TOMA " : "CANCION ");
     cb_say(b);
     cbu.dirty |= 7;
 }
@@ -345,6 +495,8 @@ static void cb_reroll(uint32_t part)     /* REC + FX / SCL / ENV: 0 acordeón, 1
         id.perc = r;
     cb_reroll_id = id;
     cb_reroll_req = 1;
+    if (cb_take_ok)
+        cb_take.id = id;                 /* (la toma sigue, con la parte nueva) */
     cb_say(N[part]);
     cbu.dirty |= 7;
 }
@@ -372,8 +524,8 @@ static void cb_ui_input(void)
         uint32_t pk = cb_kb_pick, d;
         if (pk)
             cb_kb_pick &= ~pk;
-        pk &= 0xFFu;                     /* las blancas 1..8 */
-        for (d = 0; pk && d < CB_NSAVE; d++)
+        pk &= 0x0Fu;                     /* las blancas 1..4 */
+        for (d = 0; pk && d < CB_NTOMA; d++)
             if ((pk >> d) & 1u) {
                 if (cbu.mrec && CB_HELD(B_REC))
                     cb_save_to(d);
@@ -392,49 +544,30 @@ static void cb_ui_input(void)
             }
         if (CB_PR(B_LFO))
             cbu.mused = 1;               /* (los gritos los tocas tú: no hay qué tirar) */
-        if (CB_PR(B_PLAY)) {             /* tu acordeón: desde el siguiente compás; otra vez, cancelar */
+        if (CB_PR(B_PLAY)) {             /* grabar la toma desde el principio; otra vez, cancelar */
             cbu.mused = 1;
-            if (cb_rec_st || cb_rec_req == 1u) {
-                cb_rec_req = 2;
-                cb_say("NO SE GRABO");
-            } else {
-                if (!song.playing) {
-                    if (cbu.fresh) {
-                        cb_next_seed ^= fm1_ticks();
-                        cb_new_seed();
-                        cb_dice();
-                    }
-                    cbu.fresh = 0;
-                    seq_start();
-                }
-                cb_rec_req = 1;
-                cbu.rec_shown = 0;
-                cb_say("A GRABAR EN EL COMPAS");
-            }
+            if (cb_tk_rec) {
+                cb_rec_end(0);
+                seq_stop();
+            } else
+                cb_rec_start();
             cbu.dirty |= 7;
         }
     }
     if (cb_kb_mod)
         pressed &= ~((1u << panel.btn[B_PLAY]) | (1u << panel.btn[B_FX]) | (1u << panel.btn[B_SCL]) |
                      (1u << panel.btn[B_ENV]) | (1u << panel.btn[B_LFO]));
-    if (cb_rec_st == 2u && cb_rec_bar != cbu.rec_shown) {
-        char b[16];
-        cbu.rec_shown = cb_rec_bar;
-        cb_num(b, cb_rec_bar, "GRABANDO ");
-        cb_say2(b, "DE 4");
-    }
-    if (cb_rec_st == 2u)
-        cbu.msg_t = 100;                 /* (mientras graba, el letrero se queda) */
-    if (cb_rec_done) {
-        cb_say(cb_rec_done == 1u ? "TU ACORDEON QUEDO" : "NO TOCASTE NADA");
-        cb_rec_done = 0;
-    }
     if (CB_PR(B_PLAY)) {
-        if (cb_rec_st || cb_rec_req == 1u)
-            cb_rec_req = 2;
-        if (song.playing)
+        if (cb_tk_rec) {                 /* termina la toma */
+            cb_rec_end(1);
             seq_stop();
-        else {
+        } else if (song.playing) {
+            seq_stop();
+            if (cb_take_ok)
+                cb_take_rewind();        /* (la toma, lista otra vez desde el principio) */
+        } else {
+            if (cb_take_ok)
+                cb_take_rewind();
             if (cbu.fresh) {             /* la primera: una al azar (el momento en que se apretó) */
                 cb_next_seed ^= fm1_ticks();
                 cb_new_seed();
@@ -456,8 +589,12 @@ static void cb_ui_input(void)
             cbu.mused = 0;
         rel_rec = rel_oct = 0;
     }
-    if ((rel_rec || rel_oct) && (cb_rec_st || cb_rec_req == 1u))
-        cb_rec_req = 2;
+    if ((rel_rec || rel_oct) && cb_tk_rec) {
+        cb_say("GRABANDO: PLAY TERMINA");
+        rel_rec = rel_oct = 0;
+    }
+    if (rel_rec || rel_oct)
+        cb_take_off();                   /* otra canción: fuera de la toma */
     if (rel_rec || rel_oct) {   /* el dado / la anterior: si suena, sigue sonando la nueva */
         if (rel_oct && cbu.songs > 1u)
             cbu.songs--;
@@ -512,7 +649,7 @@ static void cb_ui_input(void)
     {
         uint32_t k;
         for (k = 0; k < CB_NPUSH; k++) {
-            uint8_t h = (uint8_t)(CB_HELD(CB_PUSH[k].btn) && !cb_kb_mod);
+            uint8_t h = (uint8_t)((CB_HELD(CB_PUSH[k].btn) && !cb_kb_mod) || (cb_tk_play && song.playing && ((cb_tk_push >> k) & 1u)));
             if (cbu.page && k < 3u)
                 h = 0;                   /* (en la mezcla, SCL ENV LFO callan pistas) */
             if (h == cbu.push[k])
@@ -548,8 +685,8 @@ static void cb_ui_input(void)
                 cbu.dirty |= 1;
             }
     }
-    if (!cbu.page && cbc.cinta != (CB_HELD(B_FX) && !cb_kb_mod)) {
-        cbc.cinta = (uint8_t)(CB_HELD(B_FX) && !cb_kb_mod);
+    if (!cbu.page && cbc.cinta != ((CB_HELD(B_FX) && !cb_kb_mod) || (cb_tk_play && song.playing && ((cb_tk_push >> 5) & 1u)))) {
+        cbc.cinta = (uint8_t)((CB_HELD(B_FX) && !cb_kb_mod) || (cb_tk_play && song.playing && ((cb_tk_push >> 5) & 1u)));
         cbu.dirty |= 3;
     } else if (cbu.page && cbc.cinta) {
         cbc.cinta = 0;
@@ -625,7 +762,8 @@ static void cb_ui_input(void)
         cbu.dirty |= 7;
     }
 #undef CB_PR
-    cb_saves_poll();
+    cb_tk_ui();
+    cb_slots_poll();
 #undef CB_HELD
 }
 
@@ -657,13 +795,12 @@ static void cb_ui_leds(void)
     }
     for (k = 0; k < 27u; k++) {
         led_put(nd, 14u + k, 1);
-        if (cb_kb_mod)                   /* REC / OCT- mantenido: encendidas las blancas con canción guardada */
-            led_put(nl, 14u + k, CB_KB_WHITE[k] < CB_NSAVE && cb_saves.magic == CB_SAVE_MAGIC &&
-                                     cb_saves.s[CB_KB_WHITE[k]].used);
+        if (cb_kb_mod)                   /* REC / OCT- mantenido: encendidas las blancas 1..4 con algo guardado */
+            led_put(nl, 14u + k, CB_KB_WHITE[k] < CB_NTOMA && cb_slot_st[CB_KB_WHITE[k]] == 1u);
         else
             led_put(nl, 14u + k, (int)((lit >> k) & 1u));
     }
-    if (cb_rec_st && (fm1_ms / 250u) % 2u)   /* grabando: REC parpadea */
+    if (cb_tk_rec && (fm1_ms / 300u) % 2u)   /* grabando: REC parpadea */
         led_put(nl, panel.btn[B_REC], 1);
     if (song.playing) {
         led_clear(nd, panel.btn[B_PLAY]);
@@ -712,11 +849,18 @@ static void cb_draw_head(void)
     else if (song.playing && cb.nsec)    /* la parte de la canción */
         cb_text_c(120, 3, &AF_M, CB_ROLE_NAME[cb.sec[cb_sec_of(cb_step)].role & 3u], cb_rp(P_AMARILLO)[10]);
     else {
-        cb_num(b, cbu.songs ? cbu.songs : 1, "CANCION ");
+        if (cb_take_ok && cb_take_slot)
+            cb_num(b, cb_take_slot, "TOMA ");
+        else if (cb_take_ok)
+            memcpy(b, "TOMA NUEVA", 11);
+        else
+            cb_num(b, cbu.songs ? cbu.songs : 1, "CANCION ");
         cb_text_c(120, 3, &AF_M, b, cb_rp(P_AMARILLO)[10]);
     }
     if (cbc.eco)
         cb_spr(196, 2, SPR_GRITOS_16, cb_rp(P_NARANJA));
+    if (cb_tk_rec && cbu.rec_blink)      /* grabando: el punto rojo parpadea (rojo en todos los colores) */
+        cv_rrect(cbc.eco ? 182 : 198, 5, 11, 11, 5, cb_rgb(0xFF2A2A, 15), 0);
     if (song.playing)                    /* reproducción: un triángulo */
         for (i = 0; i < 12u; i++)
             cv_rect(218 + (int32_t)i, 4 + (int32_t)i / 2, 1, 12 - (int32_t)i, cb_rp(P_VERDE)[15]);
@@ -1012,7 +1156,7 @@ static void cb_ui_boot(void)             /* main.c, antes del ciclo: la primera 
         cb_id_t id = {1u + (fm1_ticks() & 0xFFFFu), 0, 0, 0};
         cb_apply(&id);
     }
-    cb_saves_boot();
+    cb_slots_boot();
     cb_tn = CB_KEYS[cbc.key] - 3;
     cb_theme();
     lcd_fill(0, 0, 240, 240, 0);

@@ -158,6 +158,27 @@ int main(int argc, char **argv)
     run_ms(1500);
     shot(d, "h_modo_rebelde_boombap");   /* con el boom bap, el DJ */
     cb_press(B_SEQ);
+    {                                    /* 1.2: grabando la toma (REC + PLAY): el punto rojo */
+        uint32_t t;
+        fm1_in.buttons |= 1u << panel.btn[B_REC];
+        cb_press(B_REC);
+        run_ms(40);
+        cb_press(B_PLAY);
+        run_ms(40);
+        fm1_in.buttons = 0;
+        for (t = 0; t < 2000u && !cbu.rec_blink; t += 20u)
+            run_ms(20);
+        run_ms(1600);
+        for (t = 0; t < 2000u && !cbu.rec_blink; t += 20u)
+            run_ms(20);
+        shot(d, "i_grabando");
+        cb_press(B_PLAY);
+        run_ms(100);
+        cbu.msg_t = 0;
+        cbu.dirty |= 1;
+        run_ms(30);
+        shot(d, "i2_toma_lista");
+    }
     printf("pantallas en %s\n", d);
     return 0;
 }
