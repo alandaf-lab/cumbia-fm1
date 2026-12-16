@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""El DJ del boom bap en el color REBELDE: rastas, audífonos con su cable y lentes oscuros. 4 cuadros (uno por tiempo)
+"""El DJ del boom bap en el color REBELDE: rastas, audífonos y lentes oscuros. 4 cuadros (uno por tiempo)
 a partir de un solo dibujo, assets/dj_rastas/dj.png: la cabeza cabecea en el 1 y el 3 y los surcos del disco giran.
 Escribe assets/gfx/dj_rastas_0..3.png (84 x 90, del tamaño del DJ de gorra).
 
@@ -9,20 +9,6 @@ import numpy as np, cv2
 from PIL import Image, ImageFilter
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
 S=np.array(Image.open(ROOT/'assets/dj_rastas/dj.png').convert('L')).astype(np.float32); S=np.where(S>110,255.0,0.0)
-# el cable de los audífonos: del auricular, por la espalda, a la tornamesa
-import numpy as _np
-pts=_np.array([(832,262),(870,330),(930,430),(975,560),(1000,690),(1040,800),(1060,870)],float)
-t=_np.linspace(0,1,200)
-def cr(P,t):  # curva suave por los puntos (Catmull-Rom)
-    out=[]
-    for i in range(len(P)-1):
-        p0=P[max(i-1,0)];p1=P[i];p2=P[i+1];p3=P[min(i+2,len(P)-1)]
-        for u in _np.linspace(0,1,40,endpoint=False):
-            out.append(0.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u**3))
-    out.append(P[-1]); return _np.array(out)
-_c=cr(pts,t).astype(_np.int32)
-_m=_np.zeros(S.shape,_np.uint8); cv2.polylines(_m,[_c.reshape(-1,1,2)],False,255,14,cv2.LINE_AA)
-S=_np.maximum(S,_m.astype(_np.float32)); S=_np.where(S>110,255.0,0.0)
 H,W=S.shape; YY,XX=np.mgrid[0:H,0:W].astype(np.float32)
 # cabeza: gira hacia adelante, se desvanece hacia el cuello
 WH=np.clip((480-YY)/90.0,0,1)*np.clip((XX-440)/30,0,1)*np.clip((880-XX)/30,0,1)
