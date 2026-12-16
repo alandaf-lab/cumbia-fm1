@@ -215,6 +215,9 @@ typedef struct {
     uint32_t n, len;                     /* eventos; el largo en t8 (0: solo la canción) */
     uint32_t ev[CB_TKN];
 } cb_take_t;
+#define CB_TK_HDR (sizeof(cb_take_t) - sizeof(uint32_t) * CB_TKN)   /* lo de antes de los eventos */
+_Static_assert(sizeof(cb_take_t) - sizeof(uint32_t) * CB_TKN == 44u, "la toma: cabecera");
+_Static_assert(sizeof(cb_take_t) <= 3840u, "la toma cabe en un objeto de storage.c");
 static cb_take_t cb_take __attribute__((section(".pool")));            /* la toma de ahora (grabada o cargada) */
 static cb_take_t cb_slot[CB_NTOMA] __attribute__((section(".pool")));  /* los cuatro lugares (lo que hay en el flash) */
 static uint8_t cb_slot_st[CB_NTOMA];     /* 0 vacío, 1 una toma, 2 un proyecto de Felucca (no se pisa sin confirmar) */
@@ -278,7 +281,7 @@ static void cb_slots_boot(void)
     for (d = 0; d < CB_NTOMA; d++) {
         if (st_current(OBJ_PROJECT0 + d, &h) < 0)
             continue;
-        if (h.len <= sizeof(cb_take_t) && h.len >= offsetof(cb_take_t, ev) &&
+        if (h.len <= sizeof(cb_take_t) && h.len >= CB_TK_HDR &&
             ((const uint32_t *)st_buf)[0] == CB_TK_MAGIC) {
             memset(&cb_slot[d], 0, sizeof cb_slot[d]);
             memcpy(&cb_slot[d], st_buf, h.len);
@@ -298,7 +301,7 @@ static void cb_slots_poll(void)          /* con la música parada */
         return;
     for (d = 0; d < CB_NTOMA; d++)
         if ((cb_slot_pend >> d) & 1u) {
-            uint32_t len = offsetof(cb_take_t, ev) + cb_slot[d].n * 4u;
+            uint32_t len = CB_TK_HDR + cb_slot[d].n * 4u;
             if (!flash_ok || st_save(OBJ_PROJECT0 + d, &cb_slot[d], len))
                 cb_say("NO SE PUDO GUARDAR");
         }
@@ -435,7 +438,7 @@ static void cb_save_to(uint32_t d)       /* REC + blanca d */
         cb_take.len = 0;
     } else
         cb_take.id = cb_id;              /* (las partes que se volvieron a tirar encima) */
-    memcpy(&cb_slot[d], &cb_take, offsetof(cb_take_t, ev) + cb_take.n * 4u);
+    memcpy(&cb_slot[d], &cb_take, CB_TK_HDR + cb_take.n * 4u);
     cb_slot_st[d] = 1;
     cb_slot_pend |= (uint8_t)(1u << d);
     if (cb_take_ok)
@@ -460,7 +463,7 @@ static void cb_load_from(uint32_t d)     /* OCT- + blanca d */
         cb_prev_id[cb_nprev % 8u] = cb_id;   /* (OCT- solo: regresa a la de antes) */
         cb_nprev++;
     }
-    memcpy(&cb_take, &cb_slot[d], offsetof(cb_take_t, ev) + cb_slot[d].n * 4u);
+    memcpy(&cb_take, &cb_slot[d], CB_TK_HDR + cb_slot[d].n * 4u);
     cb_take_ok = 1;
     cb_take_slot = (uint8_t)(d + 1u);
     cb_apply(&cb_take.id);
