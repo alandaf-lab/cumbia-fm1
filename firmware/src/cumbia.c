@@ -796,6 +796,9 @@ static void cumbia_tracks(void)          /* las cuatro pistas con los sonidos de
         track_defaults_steps(t);          /* sin patrones guardados: suena solo la canción */
     }
     cb_bass_sound();
+    fx_lowcut = 0;                        /* SPEAKER EQ plano: un FM-1 que usó Felucca con LOWCUT o BASS+ guardado le quitaba
+                                          * al bajo todo lo de abajo de 110 / 220 Hz, en todas las salidas (CUMBIA no tiene
+                                          * menú para cambiarlo) */
     song.g[G_TUNE] = 0;
     song.g[G_SWING] = 0;
     song.g[G_CLOCK] = 0;                  /* reloj interno: una sesión de otro firmware Felucca (Skiff, Felucca...) puede traer

@@ -354,6 +354,8 @@ static void cb_ui_input(void)
     uint32_t pressed = fm1_input_edges(0), held = fm1_in.buttons;
     int32_t e;
     (void)fm1_input_note_edges();        /* (el teclado lo lee seq.c keyboard_block) */
+    fx_lowcut = 0;                       /* (SPEAKER EQ plano siempre: cumbia.c cumbia_tracks; una restauración del editor
+                                          * vuelve a leer los ajustes de Felucca) */
 #define CB_PR(b) ((pressed >> panel.btn[b]) & 1u)
 #define CB_HELD(b) ((held >> panel.btn[b]) & 1u)
     /* REC y OCT- mantenidos son modificadores: suelto sin otra tecla, el dado / la anterior (al soltar) */
