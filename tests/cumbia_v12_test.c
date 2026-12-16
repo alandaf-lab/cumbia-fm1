@@ -108,16 +108,22 @@ int main(void)
     ok("REC + SCL / ENV: bajo y percusión nuevos", cb_id.bajo && cb_id.perc && cb.sec[1].bp);
     ok("  ninguna push quedó prendida", !cbu.push[0] && !cbu.push[1] && !cbu.push[2]);
 
-    /* sin toma: REC + blanca 3 guarda la canción y las perillas */
+    bdown(B_OCTDN);
+    run_ms(30);
+    tap_white(1, 40);
+    bup(B_OCTDN);
+    run_ms(100);
+    ok("OCT- + blanca 2 vacía: nada cambia", cb_slot_st[1] == 0u && !cb_take_ok);
+    /* sin toma: REC + blanca 2 guarda la canción y las perillas */
     id = cb_id;
     cbc.key = 4;
     cbc.bpm = 7;
     bdown(B_REC);
     run_ms(50);
-    tap_white(2, 60);
+    tap_white(1, 60);
     bup(B_REC);
     run_ms(100);
-    ok("REC + blanca 3: la canción guardada", cb_slot_st[2] == 1u && same_id(cb_slot[2].id, id) && cb_slot[2].f[TF_KEY] == 4 && !cb_slot[2].len);
+    ok("REC + blanca 2: la canción guardada", cb_slot_st[1] == 1u && same_id(cb_slot[1].id, id) && cb_slot[1].f[TF_KEY] == 4 && !cb_slot[1].len);
     ok("  la blanca no sonó, no tiró el dado", !cb_kb_lit && same_id(cb_id, id));
     bdown(B_REC);
     run_ms(30);
@@ -127,17 +133,11 @@ int main(void)
     cbc.bpm = 0;
     bdown(B_OCTDN);
     run_ms(50);
-    tap_white(2, 60);
+    tap_white(1, 60);
     bup(B_OCTDN);
     run_ms(100);
-    ok("OCT- + blanca 3: regresa (semillas y perillas)", same_id(cb_id, id) && cbc.key == 4 && cbc.bpm == 7);
+    ok("OCT- + blanca 2: regresa (semillas y perillas)", same_id(cb_id, id) && cbc.key == 4 && cbc.bpm == 7);
     ok("  sin toma: la música libre", !cb_take_ok && !cb_tk_play);
-    bdown(B_OCTDN);
-    run_ms(30);
-    tap_white(3, 40);
-    bup(B_OCTDN);
-    run_ms(100);
-    ok("OCT- + blanca 4 vacía: nada cambia", same_id(cb_id, id));
 
     /* la toma: REC + PLAY, tocar, perilla, efecto, PLAY */
     bdown(B_REC);
@@ -209,19 +209,25 @@ int main(void)
         }
     }
     /* un lugar con un proyecto de Felucca: confirmar */
-    cb_slot_st[3] = 2;
+    cb_slot_st[1] = 2;
     bdown(B_REC);
     run_ms(30);
-    tap_white(3, 40);
+    tap_white(1, 40);
     bup(B_REC);
     run_ms(60);
-    ok("lugar con Felucca: la primera vez no guarda", cb_slot_st[3] == 2u);
+    ok("lugar con Felucca: la primera vez no guarda", cb_slot_st[1] == 2u);
     bdown(B_REC);
     run_ms(30);
-    tap_white(3, 40);
+    tap_white(1, 40);
     bup(B_REC);
     run_ms(60);
-    ok("  la segunda sí", cb_slot_st[3] == 1u);
+    ok("  la segunda sí", cb_slot_st[1] == 1u);
+    bdown(B_REC);
+    run_ms(30);
+    tap_white(2, 40);
+    bup(B_REC);
+    run_ms(60);
+    ok("REC + blanca 3: no hay lugar 3 (suena nada, no guarda)", !cb_kb_lit);
     /* cancelar */
     bdown(B_REC);
     run_ms(30);

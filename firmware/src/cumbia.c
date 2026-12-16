@@ -910,7 +910,7 @@ static volatile uint8_t cb_kb_mod;       /* cumbia_ui.c: REC u OCT- mantenido: l
 static volatile uint32_t cb_kb_pick;     /* .. las que se tocaron (bit d) */
 /* 1.2: las tomas (cumbia_ui.c): todo lo que pasa desde PLAY, en octavos de 16avo (t8). Un evento en 32 bits: t8 << 14,
  * luego 0 = tecla (bit 5 apretada, la tecla 0..26) o 1 = un control de cumbia_ui.c (su número << 8 | el valor) */
-#define CB_TKN 940u
+#define CB_TKN 1900u
 #define CB_TK_T(e) ((e) >> 14)
 #define CB_TK_CTL(e) (((e) >> 13) & 1u)
 static uint32_t cb_tk_kb[CB_TKN] __attribute__((section(".pool")));   /* las teclas que se graban (audio) */

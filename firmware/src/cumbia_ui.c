@@ -203,10 +203,11 @@ static const char *const CB_BAJO_NAMES[5] = {"DE LA CANCION", "TUMBAO", "DUB", "
 
 /* 1.2: las tomas. REC + PLAY graba desde el principio todo lo que pasa (teclas, gritos, efectos, perillas, la mezcla)
  * hasta PLAY; REC + blanca 1..4 la guarda (sin toma: la canción y las perillas), OCT- + blanca la carga y PLAY la
- * toca tal cual. En el flash, cada lugar en un objeto de storage.c: los cuatro lugares de proyecto de Felucca (el que
- * tenga un proyecto de Felucca pide confirmar). Se escribe con la música parada (un borrado del flash calla el audio) */
-#define CB_NTOMA 4u
+ * toca tal cual. Dos lugares (blancas 1 y 2); en el flash, cada uno en dos objetos de storage.c (dos de los cuatro lugares
+ * de proyecto de Felucca: una toma larga no cabe en uno; si alguno tiene un proyecto de Felucca, pide confirmar). Se escribe con la música parada (un borrado del flash calla el audio) */
+#define CB_NTOMA 2u
 #define CB_TK_MAGIC 0x32414D43u          /* "CMA2" */
+#define CB_TK_MAGIC2 0x33414D43u         /* "CMA3": la segunda mitad */
 enum { TF_KEY, TF_BPM, TF_REB, TF_REV, TF_ECO, TF_BB, TF_SEMI, TF_SENT, TF_BAJO, TF_MIX0, TF_MUTE = TF_MIX0 + NPART, TF_PUSH, TCB_NF };
 typedef struct {
     uint32_t magic;
@@ -217,7 +218,7 @@ typedef struct {
 } cb_take_t;
 #define CB_TK_HDR (sizeof(cb_take_t) - sizeof(uint32_t) * CB_TKN)   /* lo de antes de los eventos */
 _Static_assert(sizeof(cb_take_t) - sizeof(uint32_t) * CB_TKN == 44u, "la toma: cabecera");
-_Static_assert(sizeof(cb_take_t) <= 3840u, "la toma cabe en un objeto de storage.c");
+_Static_assert(sizeof(cb_take_t) <= 2u * 3840u - 4u, "la toma cabe en dos objetos de storage.c");
 static cb_take_t cb_take __attribute__((section(".pool")));            /* la toma de ahora (grabada o cargada) */
 static cb_take_t cb_slot[CB_NTOMA] __attribute__((section(".pool")));  /* los cuatro lugares (lo que hay en el flash) */
 static uint8_t cb_slot_st[CB_NTOMA];     /* 0 vacío, 1 una toma, 2 un proyecto de Felucca (no se pisa sin confirmar) */
@@ -225,7 +226,7 @@ static uint8_t cb_slot_pend;             /* bit d: escribir al parar */
 static uint8_t cb_take_ok, cb_take_slot; /* hay toma; su lugar + 1 (0: nueva, sin guardar) */
 static uint8_t cb_felu_d = 0xFF;         /* confirmar: el lugar con proyecto de Felucca, cuándo se pidió */
 static uint32_t cb_felu_t;
-static uint32_t cb_tk_cf[400] __attribute__((section(".pool")));      /* los controles que se graban */
+static uint32_t cb_tk_cf[800] __attribute__((section(".pool")));      /* los controles que se graban */
 static uint32_t cb_tk_ncf, cb_tk_fi;     /* .. cuántos; la toma que suena: el siguiente control */
 static uint8_t cb_tk_last[16];
 static uint8_t cb_tk_push;               /* los efectos push de la toma (bit k: CB_PUSH, bit 5 la cinta) */
@@ -271,6 +272,15 @@ static void cb_field_set(uint32_t id, uint32_t v)
     }
     cbu.dirty |= 7;
 }
+#if FELUCCA_FLASH
+static int cb_obj_st(uint32_t obj, uint32_t magic, st_hdr_t *h)   /* -1 vacío, 1 nuestro (en st_buf), 0 otra cosa */
+{
+    if (st_current(obj, h) < 0)
+        return -1;
+    return h->len >= 4u && ((const uint32_t *)st_buf)[0] == magic;
+}
+#endif
+static uint32_t cb_tk_bytes(const cb_take_t *t) { return (uint32_t)CB_TK_HDR + t->n * 4u; }
 static void cb_slots_boot(void)
 {
 #if FELUCCA_FLASH
@@ -279,18 +289,30 @@ static void cb_slots_boot(void)
     if (!flash_ok)
         return;
     for (d = 0; d < CB_NTOMA; d++) {
-        if (st_current(OBJ_PROJECT0 + d, &h) < 0)
+        uint32_t o = OBJ_PROJECT0 + 2u * d, tot;
+        int a = cb_obj_st(o, CB_TK_MAGIC, &h), b;
+        cb_slot_st[d] = 0;
+        memset(&cb_slot[d], 0, sizeof cb_slot[d]);
+        if (a == 1 && h.len >= CB_TK_HDR)
+            memcpy(&cb_slot[d], st_buf, h.len > 3840u ? 3840u : h.len);
+        b = cb_obj_st(o + 1u, CB_TK_MAGIC2, &h);
+        if (!a || !b) {
+            cb_slot_st[d] = 2;                 /* un proyecto de Felucca */
             continue;
-        if (h.len <= sizeof(cb_take_t) && h.len >= CB_TK_HDR &&
-            ((const uint32_t *)st_buf)[0] == CB_TK_MAGIC) {
-            memset(&cb_slot[d], 0, sizeof cb_slot[d]);
-            memcpy(&cb_slot[d], st_buf, h.len);
-            cb_slot_st[d] = cb_slot[d].n <= CB_TKN ? 1u : 0u;
-        } else
-            cb_slot_st[d] = 2;
+        }
+        if (a != 1 || cb_slot[d].n > CB_TKN)
+            continue;
+        tot = cb_tk_bytes(&cb_slot[d]);
+        if (tot > 3840u) {                     /* la segunda mitad */
+            if (b != 1 || h.len != 4u + tot - 3840u)
+                continue;
+            memcpy((uint8_t *)&cb_slot[d] + 3840u, st_buf + 4, tot - 3840u);
+        }
+        cb_slot_st[d] = 1;
     }
 #endif
 }
+static uint32_t cb_half[960] __attribute__((section(".pool")));   /* la segunda mitad, con su marca (al escribir) */
 static void cb_slots_poll(void)          /* con la música parada */
 {
     uint32_t d;
@@ -301,8 +323,10 @@ static void cb_slots_poll(void)          /* con la música parada */
         return;
     for (d = 0; d < CB_NTOMA; d++)
         if ((cb_slot_pend >> d) & 1u) {
-            uint32_t len = CB_TK_HDR + cb_slot[d].n * 4u;
-            if (!flash_ok || st_save(OBJ_PROJECT0 + d, &cb_slot[d], len))
+            uint32_t tot = cb_tk_bytes(&cb_slot[d]), o = OBJ_PROJECT0 + 2u * d, rest = tot > 3840u ? tot - 3840u : 0u;
+            cb_half[0] = CB_TK_MAGIC2;
+            memcpy(&cb_half[1], (const uint8_t *)&cb_slot[d] + 3840u, rest);
+            if (!flash_ok || st_save(o, &cb_slot[d], tot > 3840u ? 3840u : tot) || st_save(o + 1u, cb_half, 4u + rest))
                 cb_say("NO SE PUDO GUARDAR");
         }
 #else
@@ -388,10 +412,10 @@ static void cb_tk_ui(void)               /* cada cuadro: grabar los controles qu
         for (k = 0; k < TCB_NF; k++)
             if (v[k] != cb_tk_last[k]) {
                 cb_tk_last[k] = v[k];
-                if (cb_tk_ncf < 400u && cb_tk_nkb + cb_tk_ncf < CB_TKN)
+                if (cb_tk_ncf < 800u && cb_tk_nkb + cb_tk_ncf < CB_TKN)
                     cb_tk_cf[cb_tk_ncf++] = now << 14 | 1u << 13 | k << 8 | v[k];
             }
-        if (cb_tk_nkb + cb_tk_ncf >= CB_TKN || cb_tk_ncf >= 400u) {
+        if (cb_tk_nkb + cb_tk_ncf >= CB_TKN || cb_tk_ncf >= 800u) {
             cb_rec_end(1);
             cb_say("MEMORIA LLENA");
         }
@@ -438,7 +462,7 @@ static void cb_save_to(uint32_t d)       /* REC + blanca d */
         cb_take.len = 0;
     } else
         cb_take.id = cb_id;              /* (las partes que se volvieron a tirar encima) */
-    memcpy(&cb_slot[d], &cb_take, CB_TK_HDR + cb_take.n * 4u);
+    memcpy(&cb_slot[d], &cb_take, cb_tk_bytes(&cb_take));
     cb_slot_st[d] = 1;
     cb_slot_pend |= (uint8_t)(1u << d);
     if (cb_take_ok)
@@ -463,7 +487,7 @@ static void cb_load_from(uint32_t d)     /* OCT- + blanca d */
         cb_prev_id[cb_nprev % 8u] = cb_id;   /* (OCT- solo: regresa a la de antes) */
         cb_nprev++;
     }
-    memcpy(&cb_take, &cb_slot[d], CB_TK_HDR + cb_slot[d].n * 4u);
+    memcpy(&cb_take, &cb_slot[d], cb_tk_bytes(&cb_slot[d]));
     cb_take_ok = 1;
     cb_take_slot = (uint8_t)(d + 1u);
     cb_apply(&cb_take.id);
@@ -527,7 +551,7 @@ static void cb_ui_input(void)
         uint32_t pk = cb_kb_pick, d;
         if (pk)
             cb_kb_pick &= ~pk;
-        pk &= 0x0Fu;                     /* las blancas 1..4 */
+        pk &= 0x03u;                     /* las blancas 1 y 2 */
         for (d = 0; pk && d < CB_NTOMA; d++)
             if ((pk >> d) & 1u) {
                 if (cbu.mrec && CB_HELD(B_REC))
@@ -798,7 +822,7 @@ static void cb_ui_leds(void)
     }
     for (k = 0; k < 27u; k++) {
         led_put(nd, 14u + k, 1);
-        if (cb_kb_mod)                   /* REC / OCT- mantenido: encendidas las blancas 1..4 con algo guardado */
+        if (cb_kb_mod)                   /* REC / OCT- mantenido: encendidas las blancas 1 y 2 con algo guardado */
             led_put(nl, 14u + k, CB_KB_WHITE[k] < CB_NTOMA && cb_slot_st[CB_KB_WHITE[k]] == 1u);
         else
             led_put(nl, 14u + k, (int)((lit >> k) & 1u));
