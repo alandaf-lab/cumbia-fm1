@@ -377,7 +377,7 @@ static void cb_ui_input(void)
     if ((e = panel_enc(EN_SELECT)) != 0) {
         cbu.color = (uint8_t)(((int32_t)cbu.color + (e > 0 ? 1 : (int32_t)CB_NCOL - 1)) % (int32_t)CB_NCOL);
         cb_theme();
-        cb_say2("COLOR", CB_COLOR_NAMES[cbu.color]);
+        if (cbu.color == CB_REB) cb_say("REBELDE"); else cb_say2("COLOR", CB_COLOR_NAMES[cbu.color]);
     }
     if (cb_done) {                       /* la canción terminó */
         cb_done = 0;
@@ -516,7 +516,7 @@ static void cb_draw_panel(void)
         uint32_t k;
         cb_spr_over = 1;
         for (k = 0; k < 4u; k++)
-            cb_spr(80, 1, L[k] + cbu.rbl_f, cbc.cinta ? cbu.rdim : cb_rp(LP[k]));
+            cb_spr(80, 3, L[k] + cbu.rbl_f, cbc.cinta ? cbu.rdim : cb_rp(LP[k]));
         cb_spr_over = 0;
     } else if (cbc.bb)
         cb_spr(78, 19, (cbu.color == CB_REB ? SPR_DJ_RASTAS_0 : SPR_DJ_0) + cbu.dancer % 4u, cb_rp(P_MORADO));   /* (84 x 90; en REBELDE, el de rastas) */
