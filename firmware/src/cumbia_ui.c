@@ -204,7 +204,7 @@ static const char *const CB_BAJO_NAMES[5] = {"DE LA CANCION", "TUMBAO", "DUB", "
 /* 1.2: las tomas. REC + PLAY graba desde el principio todo lo que pasa (teclas, gritos, efectos, perillas, la mezcla)
  * hasta PLAY; REC + blanca 1..4 la guarda (sin toma: la canción y las perillas), OCT- + blanca la carga y PLAY la
  * toca tal cual. Dos lugares (blancas 1 y 2); en el flash, cada uno en dos objetos de storage.c (dos de los cuatro lugares
- * de proyecto de Felucca: una toma larga no cabe en uno; si alguno tiene un proyecto de Felucca, pide confirmar). Se escribe con la música parada (un borrado del flash calla el audio) */
+ * de proyecto de Felucca: una toma larga no cabe en uno; guardar reemplaza lo que haya, también un proyecto de Felucca). Se escribe con la música parada (un borrado del flash calla el audio) */
 #define CB_NTOMA 2u
 #define CB_TK_MAGIC 0x32414D43u          /* "CMA2" */
 #define CB_TK_MAGIC2 0x33414D43u         /* "CMA3": la segunda mitad */
@@ -221,11 +221,9 @@ _Static_assert(sizeof(cb_take_t) - sizeof(uint32_t) * CB_TKN == 44u, "la toma: c
 _Static_assert(sizeof(cb_take_t) <= 2u * 3840u - 4u, "la toma cabe en dos objetos de storage.c");
 static cb_take_t cb_take __attribute__((section(".pool")));            /* la toma de ahora (grabada o cargada) */
 static cb_take_t cb_slot[CB_NTOMA] __attribute__((section(".pool")));  /* los cuatro lugares (lo que hay en el flash) */
-static uint8_t cb_slot_st[CB_NTOMA];     /* 0 vacío, 1 una toma, 2 un proyecto de Felucca (no se pisa sin confirmar) */
+static uint8_t cb_slot_st[CB_NTOMA];     /* 0 vacío, 1 una toma, 2 un proyecto de Felucca (se reemplaza al guardar) */
 static uint8_t cb_slot_pend;             /* bit d: escribir al parar */
 static uint8_t cb_take_ok, cb_take_slot; /* hay toma; su lugar + 1 (0: nueva, sin guardar) */
-static uint8_t cb_felu_d = 0xFF;         /* confirmar: el lugar con proyecto de Felucca, cuándo se pidió */
-static uint32_t cb_felu_t;
 static uint32_t cb_tk_cf[800] __attribute__((section(".pool")));      /* los controles que se graban */
 static uint32_t cb_tk_ncf, cb_tk_fi;     /* .. cuántos; la toma que suena: el siguiente control */
 static uint8_t cb_tk_last[16];
@@ -445,13 +443,6 @@ static void cb_save_to(uint32_t d)       /* REC + blanca d */
         cb_say("NO HAY CANCION");
         return;
     }
-    if (cb_slot_st[d] == 2u && (cb_felu_d != d || fm1_ms - cb_felu_t > 4000u)) {
-        cb_felu_d = (uint8_t)d;
-        cb_felu_t = fm1_ms;
-        cb_say("HAY ALGO DE FELUCCA: OTRA VEZ");
-        return;
-    }
-    cb_felu_d = 0xFF;
     if (!cb_take_ok) {                   /* sin toma: la canción y los controles como están */
         cb_take.magic = CB_TK_MAGIC;
         cb_take.id = cb_id;
@@ -476,7 +467,7 @@ static void cb_load_from(uint32_t d)     /* OCT- + blanca d */
     uint32_t was = song.playing;
     if (cb_slot_st[d] != 1u) {
         cb_num(b, (int32_t)d + 1, "EL ");
-        cb_say2(b, cb_slot_st[d] ? "TIENE ALGO DE FELUCCA" : "ESTA VACIO");
+        cb_say2(b, "ESTA VACIO");
         return;
     }
     if (cb_tk_rec)

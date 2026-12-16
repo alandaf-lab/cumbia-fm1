@@ -215,13 +215,7 @@ int main(void)
     tap_white(1, 40);
     bup(B_REC);
     run_ms(60);
-    ok("lugar con Felucca: la primera vez no guarda", cb_slot_st[1] == 2u);
-    bdown(B_REC);
-    run_ms(30);
-    tap_white(1, 40);
-    bup(B_REC);
-    run_ms(60);
-    ok("  la segunda sí", cb_slot_st[1] == 1u);
+    ok("lugar con Felucca: guarda directo", cb_slot_st[1] == 1u);
     bdown(B_REC);
     run_ms(30);
     tap_white(2, 40);
