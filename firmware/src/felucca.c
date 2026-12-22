@@ -26,6 +26,11 @@
 #define FELUCCA_UAC_AS_FIRST 1   /* bsp/chip/usb.c (off there by default): the audio streaming interface first in the AC
                                   * collection, as since 1.5.1 (#67: macOS) */
 #endif
+#ifndef FELUCCA_UAC_DEEP
+#define FELUCCA_UAC_DEEP 1       /* CUMBIA: sus renders son largos (acordeón, percusión, gritos de samples); sin esto el anillo
+                                  * del audio USB se vacía y la grabación por USB sale cortada (la bocina suena bien).
+                                  * Medio bloque más de colchón: +5.8 ms de latencia, 2 KB más de RAM (bsp/chip/usb.c) */
+#endif
 #ifndef FELUCCA_UAC_TONE
 #define FELUCCA_UAC_TONE 0       /* bench: the USB input sends test triangles instead of the music */
 #endif
