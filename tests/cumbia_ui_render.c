@@ -132,6 +132,8 @@ int main(int argc, char **argv)
         fm1_in.buttons |= hb;
         run_ms(700);
         shot(d, "c_mapa");
+        run_ms(4200);
+        shot(d, "c2_mapa_combinaciones");
         fm1_in.buttons &= ~hb;
         run_ms(200);
         host_pressed |= hb;

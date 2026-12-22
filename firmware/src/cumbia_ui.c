@@ -47,7 +47,9 @@ static struct {
     uint8_t push[5];                     /* los efectos push mantenidos (CB_PUSH) */
     uint16_t songs;                      /* canciones sacadas con el dado */
     uint8_t chola;                       /* HOME (tocar): baila el cholombiano o la cholombiana */
-    uint8_t map, home_arm;               /* HOME (mantener): el mapa de los botones mientras se sostiene */
+    uint8_t map, home_arm, map_pg;      /* (map_pg: la página del mapa, cambia sola cada 4 s) */
+    uint32_t map_t;
+    uint8_t map_pad;               /* HOME (mantener): el mapa de los botones mientras se sostiene */
     uint32_t home_t;
     uint8_t mrec, moct, mused;           /* 1.2: REC / OCT- mantenidos (los modificadores); se usaron con otra tecla */
     uint8_t rec_blink;                   /* el punto rojo de la grabación: prendido */
@@ -644,6 +646,8 @@ static void cb_ui_input(void)
         }
         if (cbu.home_arm && CB_HELD(B_HOME) && !cbu.map && fm1_ms - cbu.home_t >= 350u) {
             cbu.map = 1;
+            cbu.map_t = fm1_ms;
+            cbu.map_pg = 0;
             cbu.dirty = 7;
         }
         if (cbu.home_arm && !CB_HELD(B_HOME)) {
@@ -1111,6 +1115,7 @@ static void cb_map_row(int32_t y, const cb_map_t *m)   /* 6 botones repartidos s
     }
 }
 /* HOME mantenido: qué hace cada botón, en el orden del panel */
+static void cb_map_dots(uint32_t pg);
 static void cb_draw_map(void)
 {
     static const cb_map_t TOP[6] = {
@@ -1129,7 +1134,38 @@ static void cb_draw_map(void)
     cb_map_row(8, BOT);
     cv_rect(10, 76, 220, 1, cbu.dim);
     cb_text_c(120, 82, &AF_S, "OCT-  LA ANTERIOR    OCT+  MEDIO TONO", cbu.mid);
-    cb_text_c(120, 100, &AF_S, "TECLAS NEGRAS: GRITOS", cbu.mid);
+    cb_text_c(120, 98, &AF_S, "TECLAS NEGRAS: GRITOS", cbu.mid);
+    cb_map_dots(0);
+    cv_blit(0, 120);
+}
+static void cb_map_dots(uint32_t pg)     /* las dos páginas del mapa: abajo, la que se ve */
+{
+    cv_rect(112, 113, 6, 3, pg == 0u ? cbu.fg : cbu.dim);
+    cv_rect(122, 113, 6, 3, pg == 1u ? cbu.fg : cbu.dim);
+}
+static void cb_draw_map2(void)           /* 1.2: la segunda página, las combinaciones */
+{
+    static const char *const L[7][2] = {
+        {"REC + FX", "OTRO ACORDEON"}, {"REC + SCL", "OTRO BAJO"}, {"REC + ENV", "OTRA PERCUSION"},
+        {"REC + PLAY", "GRABA LA TOMA"}, {"PLAY", "LA TERMINA"},
+        {"REC + BLANCA 1-2", "GUARDA"}, {"OCT- + BLANCA 1-2", "CARGA"}};
+    uint32_t i;
+    cv_begin(240, 120, 0);
+    cb_text_c(120, 3, &AF_M, "COMBINACIONES", cbu.fg);
+    cb_text_c(120, 22, &AF_S, "MANTENER REC U OCT- Y TOCAR", cbu.dim);
+    for (i = 0; i < 4u; i++) {
+        cv_text(10, 44 + (int32_t)i * 19, &AF_S, L[i][0], cbu.fg);
+        cv_text(134, 44 + (int32_t)i * 19, &AF_S, L[i][1], cbu.mid);
+    }
+    cv_blit(0, 0);
+    cv_begin(240, 120, 0);
+    for (i = 4; i < 7u; i++) {
+        cv_text(10, (int32_t)(i - 4u) * 19, &AF_S, L[i][0], cbu.fg);
+        cv_text(134, (int32_t)(i - 4u) * 19, &AF_S, L[i][1], cbu.mid);
+    }
+    cv_rect(10, 62, 220, 1, cbu.dim);
+    cb_text_c(120, 72, &AF_S, "LA TOMA SE GUARDA AL PARAR", cbu.mid);
+    cb_map_dots(1);
     cv_blit(0, 120);
 }
 static void cb_ui_draw(void)
@@ -1147,8 +1183,17 @@ static void cb_ui_draw(void)
         }
     }
     if (cbu.map) {
-        if (cbu.dirty)
-            cb_draw_map();
+        uint8_t pg = (uint8_t)((fm1_ms - cbu.map_t) / 4000u % 2u);
+        if (pg != cbu.map_pg) {
+            cbu.map_pg = pg;
+            cbu.dirty = 7;
+        }
+        if (cbu.dirty) {
+            if (cbu.map_pg)
+                cb_draw_map2();
+            else
+                cb_draw_map();
+        }
         cbu.dirty = 0;
         return;
     }
