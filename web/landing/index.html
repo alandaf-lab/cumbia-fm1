@@ -361,5 +361,48 @@
     btn.addEventListener("click", function () { set(root.lang === "es" ? "en" : "es"); });
   })();
 </script>
+<!-- antes del instalador: gratis o un café (Ko-fi en otra pestaña; el instalador abre aquí) -->
+<style>
+  #cafe { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  #cafe[hidden] { display: none; }
+  #cafe .box { background: #000; border: 1px solid var(--line); border-radius: 18px; padding: 32px 30px 26px; max-width: 440px; width: 100%; text-align: center; position: relative; }
+  #cafe img { height: 54px; display: block; margin: 0 auto 12px; }
+  #cafe .t { font-size: 26px; font-weight: 800; line-height: 1.2; }
+  #cafe p { color: var(--dim); margin: 10px 0 0; }
+  @font-face { font-family: "Casete"; src: url("puente/fonts/old-london.ttf") format("truetype"); font-display: swap; }
+  #cafe .btn { display: block; margin: 22px 0 0; }
+  #cafe #cafeSi { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 9px 22px; font-family: "Casete", serif; font-weight: 400; font-size: 23px; }
+  #cafe #cafeSi svg { flex: none; }
+  #cafe .btn.ghost { margin-top: 12px; }
+  #cafe small { display: block; color: var(--dim); font-size: 13px; margin-top: 16px; }
+  #cafe .x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: var(--dim); font-size: 26px; cursor: pointer; }
+</style>
+<div id="cafe" hidden role="dialog" aria-modal="true">
+  <div class="box">
+    <button class="x" type="button" aria-label="Cerrar">×</button>
+    <img src="img/casete_mini.png" alt="">
+    <div class="t"><span lang="es">CUMBIA es gratis</span><span lang="en">CUMBIA is free</span></div>
+    <p lang="es">Si te late, invítale un café al sonidero.</p>
+    <p lang="en">If you dig it, buy the sonidero a coffee.</p>
+    <a class="btn" id="cafeSi" href="webapp/installer/"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20h24v10a10 10 0 0 1-10 10h-4A10 10 0 0 1 9 30z"/><path d="M33 23h3a5 5 0 0 1 0 10h-3"/><path d="M16 14c-2-2 2-4 0-7M22 14c-2-2 2-4 0-7M28 14c-2-2 2-4 0-7"/><path d="M6 44h30"/></g></svg><span lang="es">Invitar un café e instalar</span><span lang="en">Buy a coffee and install</span></a>
+    <a class="btn ghost" href="webapp/installer/"><span lang="es">Instalar gratis</span><span lang="en">Install for free</span></a>
+    <small lang="es">El café abre Ko-fi en otra pestaña; el instalador abre aquí.</small>
+    <small lang="en">The coffee opens Ko-fi in a new tab; the installer opens here.</small>
+  </div>
+</div>
+<script>
+  (function () {
+    var KOFI = "https://ko-fi.com/pocketcumbia", cafe = document.getElementById("cafe");
+    document.querySelectorAll('a[href="webapp/installer/"]').forEach(function (a) {
+      if (cafe.contains(a)) return;
+      a.addEventListener("click", function (e) { e.preventDefault(); cafe.hidden = false; });
+    });
+    document.getElementById("cafeSi").addEventListener("click", function () { window.open(KOFI, "_blank", "noopener"); });
+    function cierra() { cafe.hidden = true; }
+    cafe.querySelector(".x").addEventListener("click", cierra);
+    cafe.addEventListener("click", function (e) { if (e.target === cafe) cierra(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") cierra(); });
+  })();
+</script>
 </body>
 </html>
