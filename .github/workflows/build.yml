@@ -119,6 +119,11 @@ jobs:
             python3 web/make_site.py build/felucca.fwsc "beta-${GITHUB_SHA::7}" build/sitebeta
             mkdir -p site/beta
             cp -r build/sitebeta/webapp build/sitebeta/firmware site/beta/
+          elif [ -n "$NEW_RELEASE" ]; then          # la versión que se publica en esta misma corrida
+            python3 web/make_site.py build/felucca.fwsc "$V" site
+            python3 web/make_site.py build/felucca.fwsc "beta-${GITHUB_SHA::7}" build/sitebeta
+            mkdir -p site/beta
+            cp -r build/sitebeta/webapp build/sitebeta/firmware site/beta/
           else
             python3 web/make_site.py build/felucca.fwsc "0.1-${GITHUB_SHA::7}" site
           fi
