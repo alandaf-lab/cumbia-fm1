@@ -78,7 +78,7 @@ const TEXT = {
     stockUnsupported: "Esta versión no permite el respaldo completo. Instala primero la versión actual.",
     backup: "Guardando respaldo completo ", stockError: "No se pudo validar el firmware oficial: ",
     nomidi: "Este navegador no puede hacerlo. Abre la página en Chrome o Edge.", loadfail: "No se pudo cargar: ",
-    start: "1/2 Firmware: empezando", verify: "1/2 Firmware: verificando", loader: "1/2 Firmware: cambiando a modo de actualización", write: "1/2 Firmware: escribiendo",
+    start: "1/2 Firmware: empezando", verify: "1/2 Firmware: verificando", loader: "1/2 Firmware: cambiando a modo de actualización. La pantalla del FM-1 se queda apagada hasta que termine: es normal, no lo desconectes", write: "1/2 Firmware: escribiendo. La pantalla del FM-1 se queda apagada hasta que termine: es normal, no lo desconectes",
     reboot: "1/2 Firmware: reiniciando (la pantalla se apaga un momento)", done: "Listo. Dale PLAY.", stopped: "Se detuvo. Vuelve a conectar el cable y presiona Instalar otra vez.",
     error: "Error: ",
     denied: "No se permitió el acceso a MIDI (SysEx). Permítelo en los ajustes del sitio (barra de direcciones) y presiona Instalar otra vez.",
@@ -112,7 +112,7 @@ const TEXT = {
     stockUnsupported: "This version does not support complete backups. Install the current version first.",
     backup: "Saving complete backup ", stockError: "Cannot validate official firmware: ",
     nomidi: "This browser cannot do it. Open the page in Chrome or Edge.", loadfail: "Could not load: ",
-    start: "1/2 Firmware: starting", verify: "1/2 Firmware: verifying", loader: "1/2 Firmware: switching to update mode", write: "1/2 Firmware: writing",
+    start: "1/2 Firmware: starting", verify: "1/2 Firmware: verifying", loader: "1/2 Firmware: switching to update mode. The FM-1's screen stays dark until it finishes: that's normal, don't unplug it", write: "1/2 Firmware: writing. The FM-1's screen stays dark until it finishes: that's normal, don't unplug it",
     reboot: "1/2 Firmware: restarting (the screen goes dark for a moment)", done: "Done. Hit PLAY.", stopped: "Stopped. Replug the USB cable and press Install again.",
     error: "Error: ",
     denied: "MIDI (SysEx) access was not allowed. Allow MIDI in the site settings (address bar) and press Install again.",
@@ -192,7 +192,8 @@ async function loadKit(midi, up) {
     const todo = [[0, KIT_PERC], [1, GRITOS], [2, GRITOS2]];
     for (const [k, S] of todo) {
       const hdr = b64(S.hdr), data = b64(S.data);
-      if (slots[k] && slots[k].nz === hdr[6] && slots[k].name === S.name) { log(`ranura ${k + 1} ok`); continue; }
+      const forzar = new URLSearchParams(location.search).has("sonidos");   /* ?sonidos: reescribirlos aunque ya estén (para probar) */
+      if (!forzar && slots[k] && slots[k].nz === hdr[6] && slots[k].name === S.name) { log(`ranura ${k + 1} ok`); continue; }
       let r = await rq([11, [k]], 8000, 2);
       if (r[1]) throw new Error("begin rc " + r[1]);
       for (let off = 0; off < data.length; off += 256) {
