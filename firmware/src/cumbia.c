@@ -31,6 +31,7 @@ static struct {
     volatile uint8_t corte;              /* EDIT: bajo y percusión fuera (1), regresan en el siguiente tiempo (2) */
 } cbc = {0, 0, 0, 10, 0, 0, 0, 0, 5, 0, 0};   /* (sentimiento 5: como el prototipo) */   /* (el eco empieza apagado: LFO lo prende) */
 static volatile uint32_t cb_load_ms, cb_load_off;   /* editor.c: los samples que llegan (cumbia_ui.c: la barra) */
+static volatile uint8_t cb_load_slot;    /* .. a qué ranura (0 percusión, 1 y 2 gritos)  */
 static volatile uint8_t cb_loading;
 static int32_t cb_tn = 64;               /* la tónica de la canción: el relativo menor del tono del acordeón */
 

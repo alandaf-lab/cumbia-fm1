@@ -1099,15 +1099,49 @@ static void cb_follow(void)
     cbu.card_r = r;
     cbu.rkind = kind;
 }
-static void cb_draw_loading(void)        /* mientras el instalador escribe los samples */
+static void cb_draw_loading(void)        /* mientras el instalador escribe los samples: toda la pantalla */
 {
-    uint32_t w = cb_load_off * 200u / 81920u;
-    cv_begin(240, 122, 0);
-    cb_text_c(120, 34, &AF_M, "CARGANDO SONIDOS", cbu.fg);
-    cv_rrect(20, 66, 200, 12, 4, cbu.dim, 0);
-    cv_rect(20, 66, (int32_t)(w > 200u ? 200u : w), 12, cbu.fg);
-    cb_text_c(120, 88, &AF_S, "NO DESCONECTES EL FM-1", cbu.mid);
+    static const char *const PARTE[3] = {"PERCUSION", "GRITOS", "MAS GRITOS"};
+    uint32_t sl = cb_load_slot < 3u ? cb_load_slot : 2u, f = cb_load_off > 512u ? cb_load_off - 512u : 0u, pct, w;
+    char b[24];
+    if (f > 81408u)
+        f = 81408u;
+    pct = (sl * 81408u + f) * 100u / (3u * 81408u);   /* las tres ranuras (~80 KB cada una), de corrido */
+    cv_begin(240, 76, 0);
+    cb_spr(6, 2, SPR_LOGO_ENCABEZADO_20PX, cb_rp(P_ROSA));
+    cb_text_c(120, 30, &AF_M, "CARGANDO SONIDOS", cbu.fg);
+    cb_num(b, (int32_t)sl + 1, "");
+    {
+        uint32_t i = 0, j;
+        const char *q = PARTE[sl];
+        char t[32];
+        while (*q)
+            t[i++] = *q++;
+        t[i++] = ' ';
+        for (j = 0; b[j]; j++)
+            t[i++] = b[j];
+        memcpy(t + i, " DE 3", 6);
+        cb_text_c(120, 54, &AF_S, t, cbu.mid);
+    }
+    cv_blit(0, 0);
+    cv_begin(240, 122, 0);               /* el bailarín baila mientras carga */
+    cb_spr(88, 13, SPR_BAILARIN_0 + (fm1_ms / 125u) % 8u, cb_rp(P_MORADO));
     cv_blit(0, 76);
+    cv_begin(240, 42, 0);
+    w = pct * 172u / 100u;
+    cv_rrect(14, 6, 176, 14, 5, cbu.dim, 0);
+    cv_rect(16, 8, (int32_t)(w > 172u ? 172u : w), 10, cbu.fg);
+    cb_num(b, (int32_t)pct, "");
+    {
+        uint32_t i = 0;
+        while (b[i])
+            i++;
+        b[i++] = '%';
+        b[i] = 0;
+    }
+    cb_text_c(212, 4, &AF_S, b, cbu.fg);
+    cb_text_c(120, 26, &AF_S, "NO DESCONECTES EL FM-1", cbu.mid);
+    cv_blit(0, 198);
 }
 /* HOME mantenido: qué hace cada botón, en el orden del panel */
 typedef struct { const char *b; uint16_t spr; const char *w; } cb_map_t;
@@ -1309,13 +1343,14 @@ static void cb_lector(void)
 #endif
 static void cb_ui_draw(void)
 {
-    static uint32_t last_off = 0xFFFFFFFFu;
+    static uint32_t last_off = 0xFFFFFFFFu, last_fr;
     if (cb_loading) {
         if (cb_loading == 2u || fm1_ms - cb_load_ms > 5000u)
             cb_loading = 0, cbu.dirty = 7;
         else {
-            if (cb_load_off != last_off) {
+            if (cb_load_off != last_off || fm1_ms / 125u != last_fr) {   /* el avance, y el bailarín */
                 last_off = cb_load_off;
+                last_fr = fm1_ms / 125u;
                 cb_draw_loading();
             }
             return;

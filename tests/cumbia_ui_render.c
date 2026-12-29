@@ -121,10 +121,15 @@ int main(int argc, char **argv)
     cb_levels();
     run_ms(2500);
     cb_loading = 1;
-    cb_load_off = 40000;
-    cb_load_ms = 0;          /* (run_ms cuenta fm1_ms desde 0) */
+    cb_load_slot = 0;
+    cb_load_off = 30000;
+    cb_load_ms = fm1_ms;
     run_ms(100);
     shot(d, "b_cargando");
+    cb_load_slot = 1; cb_load_off = 50000; cb_load_ms = fm1_ms; run_ms(130);
+    shot(d, "b_cargando2");
+    cb_load_slot = 2; cb_load_off = 78000; cb_load_ms = fm1_ms; run_ms(130);
+    shot(d, "b_cargando3");
     run_ms(5500);
     {                                    /* HOME mantenido: el mapa; tocado: la cholombiana */
         uint32_t hb = 1u << panel.btn[B_HOME];
