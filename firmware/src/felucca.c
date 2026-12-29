@@ -31,6 +31,13 @@
                                   * del audio USB se vacía y la grabación por USB sale cortada (la bocina suena bien).
                                   * Medio bloque más de colchón: +5.8 ms de latencia, 2 KB más de RAM (bsp/chip/usb.c) */
 #endif
+#ifndef CUMBIA_LECTOR
+#define CUMBIA_LECTOR 1          /* lector de pantalla (fm1-reader, FM-1 Live): los mensajes y valores en texto por USB SysEx
+                                  * mientras una app los pide (announce.c; cumbia_ui.c cb_lector) */
+#endif
+#if CUMBIA_LECTOR && !defined(SXQ)
+#define SXQ 128u                 /* el anillo SysEx de usb.c: cabe un SAY completo, (240 + 9) / 3 paquetes (256 B de RAM) */
+#endif
 #ifndef FELUCCA_UAC_MIDI_LAST
 #define FELUCCA_UAC_MIDI_LAST 1  /* bsp/chip/usb.c (off there by default): the audio streaming interface right after the
                                   * audio control one and MIDI last, the collection in that order (#67: macOS 13 .. 15 show
@@ -139,5 +146,15 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #endif
 #include "keytouch.c"           /* 1.8 AFTERTOUCH: the keys' pressure (MPL-2.0, from fm1-base) */
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
+#if CUMBIA_LECTOR
+#define ANN_NAME "CUMBIA"
+#include "announce.c"             /* el lector de pantalla (MIT, Charles Vestal, fm1-reader) */
+static int ann_wire_send(const uint8_t *p, uint32_t n)   /* nunca espera: sin lugar (nadie leyendo), no se manda */
+{
+    if (!usb.config || usb.suspended || SXQ - (so_w - so_r) < (n + 2u) / 3u)
+        return -1;
+    return ota_wire_send(p, n);
+}
+#endif
 #include "cumbia_ui.c"            /* la interfaz de la cumbia (en lugar de la de Felucca) */
 #include "main.c"

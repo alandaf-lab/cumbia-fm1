@@ -21,6 +21,9 @@ Four source files are ports and keep the licence of their originals:
 `firmware/src/fm6_core.c` (msfa, Apache-2.0) and `firmware/src/adpcm_dsp.c` (snes_spc, LGPL-2.1-or-later; built only
 with `FELUCCA_ADPCM=1`, not by default). The firmware built with them is GPL-3.0-only as a whole.
 
+The screen reader (fm1-reader, <https://github.com/charlesvestal/fm1-reader>): `firmware/src/announce.c` is MIT, by
+Charles Vestal; CUMBIA's hookup (`cumbia_ui.c` cb_lector) by Alan Daf.
+
 Six engines and the code they share are under the MIT licence, not the GPL. They are
 Hügelton Instruments' own work and live in their own repository, Felucca-Engines
 (<https://github.com/hugelton/Felucca-Engines>), included here as the git submodule

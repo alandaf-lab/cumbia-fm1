@@ -155,8 +155,40 @@ static void cb_splash(void)
 }
 
 /* ------------------------------------------------------------ entrada --- */
+#if CUMBIA_LECTOR
+/* el lector de pantalla: lo que dice arriba también va en texto. Una perilla que gira manda muchos mensajes con la
+ * misma primera palabra ("REBAJADA 79%", "REBAJADA 80%"...): sale el último cuando se queda quieta (~120 ms) o cada
+ * ~500 ms mientras gira; un mensaje distinto saca primero el que esperaba. */
+static void cb_ann2(const char *m, const char *v)
+{
+    char t[64];
+    uint32_t i = 0, k;
+    if (!ann_on())
+        return;
+    while (*m && i < 40u)
+        t[i++] = *m++;
+    if (v) {
+        t[i++] = ' ';
+        while (*v && i < 62u)
+            t[i++] = *v++;
+    }
+    t[i] = 0;
+    if (ann.later_set) {
+        for (k = 0; t[k] && t[k] != ' ' && t[k] == ann.later[k]; k++)
+            ;
+        if (!((t[k] == ' ' || !t[k]) && (ann.later[k] == ' ' || !ann.later[k]))) {   /* otra cosa: el que esperaba sale ya */
+            ann.later_set = 0;
+            ann_send(ANN_SAY, ann.later_flags, ann.later, 0);
+        }
+    }
+    ann_later(t, ANN_NOW, 120u, fm1_ms);
+}
+#endif
 static void cb_say2(const char *m, const char *v)   /* arriba, ~1.5 s: lo que se está moviendo y su valor */
 {
+#if CUMBIA_LECTOR
+    cb_ann2(m, v);
+#endif
     uint32_t i = 0;
     while (*m && i < 22u)
         cbu.msg[i++] = *m++;
@@ -1168,6 +1200,95 @@ static void cb_draw_map2(void)           /* 1.2: la segunda página, las combina
     cb_map_dots(1);
     cv_blit(0, 120);
 }
+#if CUMBIA_LECTOR
+/* el lector de pantalla, una vez por cuadro: lo que cambia sin mensaje (tocar / parar, la parte de la canción, la
+ * canción nueva) y, cuando la app lo pide, toda la pantalla */
+static uint32_t cb_cat(char *b, uint32_t n, uint32_t cap, const char *q)
+{
+    while (*q && n < cap - 1u)
+        b[n++] = *q++;
+    return n;
+}
+static void cb_lector(void)
+{
+    static uint8_t was_on, playing, sec = 0xFF;
+    static uint32_t songs;
+    char b[160];
+    uint32_t n = 0, s;
+    if (!ann_on()) {
+        was_on = 0;
+        ann_tick(fm1_ms);
+        return;
+    }
+    if (!was_on) {                       /* alguien empieza a leer: lo de ahora es lo que ya hay */
+        was_on = 1;
+        playing = song.playing;
+        songs = cbu.songs;
+        sec = 0xFF;
+    }
+    if (song.playing != playing) {
+        playing = song.playing;
+        cb_ann2(playing ? "PLAY" : "STOP", 0);   /* (por la cola: no tapa un mensaje que espera, como GRABANDO) */
+        sec = 0xFF;
+    }
+    s = song.playing && cb.nsec ? cb.sec[cb_sec_of(cb_step)].role & 3u : 0xFFu;
+    if (s != sec) {
+        if (s != 0xFFu && sec != 0xFFu)
+            cb_ann2(CB_ROLE_NAME[s], 0);
+        sec = (uint8_t)s;
+    }
+    if (cbu.songs != songs) {
+        songs = cbu.songs;
+        cb_num(b, songs ? (int32_t)songs : 1, "CANCION ");
+        cb_ann2(b, 0);
+    }
+    if (ann_where()) {                   /* toda la pantalla: lo de arriba, las 4 tarjetas, el modo */
+#define CB_ADD(x) (n = cb_cat(b, n, sizeof b, (x)))
+        char v[16];
+        uint32_t i;
+        CB_ADD(song.playing ? "PLAY. " : "STOP. ");
+        if (song.playing && cb.nsec)
+            CB_ADD(CB_ROLE_NAME[cb.sec[cb_sec_of(cb_step)].role & 3u]);
+        else if (cb_take_ok && cb_take_slot)
+            cb_num(v, cb_take_slot, "TOMA "), CB_ADD(v);
+        else if (cb_take_ok)
+            CB_ADD("TOMA NUEVA");
+        else
+            cb_num(v, cbu.songs ? (int32_t)cbu.songs : 1, "CANCION "), CB_ADD(v);
+        if (cbu.page) {
+            for (i = 0; i < NPART; i++) {
+                CB_ADD(". ");
+                CB_ADD(CB_MIX_NAMES[i]);
+                CB_ADD(" ");
+                if ((cb_mute >> i) & 1u)
+                    CB_ADD("CALLADA");
+                else if (cb_solo == i)
+                    CB_ADD("SOLA");
+                else
+                    cb_num(v, (int32_t)cb_mix[i] * 100 / 127, ""), CB_ADD(v);
+            }
+        } else {
+            cb_num(v, 100 - (int32_t)cbc.reb, ". REBAJADA "), CB_ADD(v), CB_ADD("%");
+            cb_num(v, cbc.rev * 5, ". REVERB "), CB_ADD(v);
+            cb_num(v, (int32_t)cb_bpm_now(), ". TEMPO "), CB_ADD(v), CB_ADD(" BPM");
+            CB_ADD(". TONO "), CB_ADD(CB_KEY_NAMES[cbc.key]);
+        }
+        CB_ADD(cbu.color == CB_REB ? ". REBELDE" : ". COLOR "), CB_ADD(cbu.color == CB_REB ? "" : CB_COLOR_NAMES[cbu.color]);
+        if (cbc.bb)
+            CB_ADD(". BOOM BAP");
+        if (cb_tk_rec)
+            CB_ADD(". GRABANDO");
+#undef CB_ADD
+        b[n] = 0;
+        if (ann.later_set) {             /* lo que esperaba sale antes */
+            ann.later_set = 0;
+            ann_send(ANN_SAY, ann.later_flags, ann.later, 0);
+        }
+        ann_say(b, 0, ANN_NOW);
+    }
+    ann_tick(fm1_ms);
+}
+#endif
 static void cb_ui_draw(void)
 {
     static uint32_t last_off = 0xFFFFFFFFu;

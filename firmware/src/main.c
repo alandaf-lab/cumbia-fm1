@@ -262,6 +262,9 @@ static void fm1_main(void)
         felucca_dbg.stage = 2;
         cb_ui_leds();
         cb_ui_draw();
+#if CUMBIA_LECTOR
+        cb_lector();                            /* el lector de pantalla (cumbia_ui.c) */
+#endif
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             cb_ui_input();
