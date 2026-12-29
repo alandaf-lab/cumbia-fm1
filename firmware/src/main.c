@@ -265,9 +265,6 @@ static void fm1_main(void)
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             cb_ui_input();
-#if CUMBIA_BIG_SCREEN
-            mirror_service();                   /* FM-1 Big Screen (cumbia_mirror.c) */
-#endif
 #if FELUCCA_OTA
             ed_service();                       /* editor replies without waiting for the next frame */
 #endif
