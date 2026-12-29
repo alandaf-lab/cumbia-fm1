@@ -927,8 +927,18 @@ static uint32_t cb_t8_now(void)          /* el tiempo desde PLAY */
     uint32_t sd = cb_len16 ? cb_len16 : 1u, n = cb_nsteps ? cb_nsteps - 1u : 0u, f = cb_pos * 8u / sd;
     return n * 8u + (f > 7u ? 7u : f);
 }
+#if CUMBIA_LECTOR
+/* mientras una app lee la pantalla (FM-1 Live: cumbia_ui.c cb_lector lo prende), cada tecla sale también como nota
+ * MIDI por USB, la de su lugar en el teclado (53 + k, como el teclado cromático de Felucca), para que la app la
+ * marque. Sin app, nada: un DAW conectado no recibe notas. */
+static volatile uint8_t cb_keys_out;
+#endif
 static void cb_key_do(uint32_t k, uint32_t on)   /* una tecla: la del teclado o la de la toma */
 {
+#if CUMBIA_LECTOR
+    if (cb_keys_out)
+        midi_out_event(on ? 0x09u | 0x90u << 8 | (53u + k) << 16 | 96u << 24 : 0x08u | 0x80u << 8 | (53u + k) << 16);
+#endif
     if (on) {
         if (CB_KB_WHITE[k] != 0xFF) {
             uint32_t d = CB_KB_WHITE[k];

@@ -81,6 +81,20 @@ int main(void)
     nsaid = 0;
     bdown(B_PLAY); run_ms(100); bup(B_PLAY); run_ms(500);
     ok("  y ya no manda nada", nsaid == 0);
+    {   /* las teclas como notas MIDI, solo con la app */
+        uint32_t w0, k = 0, pk;
+        usb.config = 1; w0 = mo_w;
+        while (CB_KB_WHITE[k] == 0xFF) k++;
+        fm1_in.notes |= 1u << k; run_ms(100); fm1_in.notes &= ~(1u << k); run_ms(100);
+        ok("sin app: la tecla no sale por MIDI", mo_w == w0);
+        hello(); run_ms(100); w0 = mo_w;
+        fm1_in.notes |= 1u << k; run_ms(100);
+        pk = midi_out_q[w0 % MQ];
+        ok("con app: la tecla sale como nota (53 + k)", mo_w > w0 && (pk >> 8 & 0xF0u) == 0x90u && (pk >> 16 & 0x7Fu) == 53u + k);
+        fm1_in.notes &= ~(1u << k); run_ms(100);
+        pk = midi_out_q[(mo_w - 1u) % MQ];
+        ok("  y al soltarla, la nota se apaga", (pk >> 8 & 0xF0u) == 0x80u && (pk >> 16 & 0x7Fu) == 53u + k);
+    }
     printf("lector: %d de %d\n", checks - fails, checks);
     return fails != 0;
 }

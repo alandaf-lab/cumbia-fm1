@@ -1216,10 +1216,18 @@ static void cb_lector(void)
     char b[160];
     uint32_t n = 0, s;
     if (!ann_on()) {
+        if (cb_keys_out) {               /* la app se fue: las teclas que marcaba, sueltas */
+            uint32_t k;
+            cb_keys_out = 0;
+            for (k = 0; k < 27u; k++)
+                if ((cb_kb_lit >> k) & 1u)
+                    midi_out_event(0x08u | 0x80u << 8 | (53u + k) << 16);
+        }
         was_on = 0;
         ann_tick(fm1_ms);
         return;
     }
+    cb_keys_out = 1;
     if (!was_on) {                       /* alguien empieza a leer: lo de ahora es lo que ya hay */
         was_on = 1;
         playing = song.playing;
