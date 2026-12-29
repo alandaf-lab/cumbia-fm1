@@ -16,11 +16,11 @@
  *  - nunca espera al USB: la música y la pantalla del FM-1 no se detienen por la compu.
  * El saludo llega por editor.c ed_service; se manda por el anillo SysEx de usb.c.
  */
-#define SM_BUFFER 6144u                          /* la cola: un cuadro de cambios */
+#define SM_BUFFER 3072u                          /* la cola: un cuadro de cambios (lo que no quepa, en el siguiente) */
 #include "screen_mirror.c"
 
 #define MIRROR_SEG 30u                           /* px por pedazo (8 por renglón) */
-static uint16_t mirror_h[240][240u / MIRROR_SEG] __attribute__((section(".pool")));   /* huella de lo mandado */
+static uint16_t mirror_h[240][240u / MIRROR_SEG];   /* huella de lo mandado (3.8 KB) */
 static uint16_t mirror_row[MIRROR_SEG];          /* un pedazo, de vuelta en orden RGB565 (la pantalla los lleva volteados) */
 static uint8_t mirror_take;                      /* este cuadro se manda */
 static uint8_t mirror_stale;                     /* algo cambió sin mandarse: redibujar en el siguiente cuadro que sí */
