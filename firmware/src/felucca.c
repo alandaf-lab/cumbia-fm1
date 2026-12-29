@@ -31,6 +31,12 @@
                                   * del audio USB se vacía y la grabación por USB sale cortada (la bocina suena bien).
                                   * Medio bloque más de colchón: +5.8 ms de latencia, 2 KB más de RAM (bsp/chip/usb.c) */
 #endif
+#ifndef CUMBIA_BIG_SCREEN
+#define CUMBIA_BIG_SCREEN 1      /* FM-1 Big Screen: la pantalla por USB SysEx mientras una app la pide (cumbia_mirror.c) */
+#endif
+#if CUMBIA_BIG_SCREEN && !defined(SXQ)
+#define SXQ 512u                 /* el anillo SysEx de usb.c: 64 deja la pantalla en ~25 KB/s (2 KB de RAM) */
+#endif
 #ifndef FELUCCA_UAC_MIDI_LAST
 #define FELUCCA_UAC_MIDI_LAST 1  /* bsp/chip/usb.c (off there by default): the audio streaming interface right after the
                                   * audio control one and MIDI last, the collection in that order (#67: macOS 13 .. 15 show
@@ -140,4 +146,7 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #include "keytouch.c"           /* 1.8 AFTERTOUCH: the keys' pressure (MPL-2.0, from fm1-base) */
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
 #include "cumbia_ui.c"            /* la interfaz de la cumbia (en lugar de la de Felucca) */
+#if CUMBIA_BIG_SCREEN
+#include "cumbia_mirror.c"        /* FM-1 Big Screen (MIT, Patrick F. Kellogg) */
+#endif
 #include "main.c"
