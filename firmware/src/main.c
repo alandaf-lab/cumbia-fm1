@@ -261,6 +261,9 @@ static void fm1_main(void)
         settings_poll();                              /* queued settings save: only while stopped */
         felucca_dbg.stage = 2;
         cb_ui_leds();
+#if CUMBIA_BIG_SCREEN
+        mirror_frame();                         /* FM-1 Big Screen: ¿este cuadro se manda? (cumbia_mirror.c) */
+#endif
         cb_ui_draw();
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
