@@ -39,12 +39,24 @@ static void bdown(uint32_t b) { fm1_in.buttons |= 1u << panel.btn[b]; host_press
 static void bup(uint32_t b) { fm1_in.buttons &= ~(1u << panel.btn[b]); }
 static int has(const char *s) { uint32_t i; for (i = 0; i < nsaid; i++) if (strstr(said[i], s)) return 1; return 0; }
 static uint32_t count(const char *s) { uint32_t i, c = 0; for (i = 0; i < nsaid; i++) c += strstr(said[i], s) != 0; return c; }
+static int load_slot(uint32_t i, const char *hdr, const char *bin)   /* (como tests/cumbia_video.c) */
+{
+    FILE *a = fopen(hdr, "rb"), *b = fopen(bin, "rb");
+    uint8_t *d = (uint8_t *)host_slots + i * SMP_USER_SIZE;
+    if (!a || !b) { if (a) fclose(a); if (b) fclose(b); return 0; }
+    if (!fread(d, 1, 512, a) || !fread(d + 512, 1, SMP_USER_SIZE - 512, b)) {}
+    fclose(a); fclose(b);
+    smp_user_scan(i);
+    return 1;
+}
 int main(void)
 {
     uint32_t i;
     host_tracks_init();
     panel = PANEL_DEFAULT;
     for (i = 0; i < NPART; i++) host_preset(&trk[i], TRK_DEF[i][0], TRK_DEF[i][1]);
+    load_slot(1, "build/gritos.hdr", "build/gritos.bin");
+    load_slot(2, "build/gritos2.hdr", "build/gritos2.bin");
     cumbia_tracks();
     cb_ui_boot();
     run_ms(500);
@@ -94,6 +106,17 @@ int main(void)
         fm1_in.notes &= ~(1u << k); run_ms(100);
         pk = midi_out_q[(mo_w - 1u) % MQ];
         ok("  y al soltarla, la nota se apaga", (pk >> 8 & 0xF0u) == 0x80u && (pk >> 16 & 0x7Fu) == 53u + k);
+    }
+    {   /* la cinta dice su nombre; un grito, el suyo */
+        uint32_t k = 0;
+        hello(); run_ms(100); nsaid = 0;
+        if (!song.playing) { bdown(B_PLAY); run_ms(100); bup(B_PLAY); }
+        bdown(B_FX); run_ms(300); bup(B_FX); run_ms(300);
+        ok("FX: CINTA PARA ATRAS (en el FM-1 y en la app)", has("CINTA PARA ATRAS") && cbu.msg[0] != 0);
+        nsaid = 0;
+        while (CB_KB_BLACK[k] != 1u) k++;
+        fm1_in.notes |= 1u << k; run_ms(200); fm1_in.notes &= ~(1u << k); run_ms(300);
+        ok("grito: su nombre en la app (WEPA)", has("WEPA"));
     }
     printf("lector: %d de %d\n", checks - fails, checks);
     return fails != 0;

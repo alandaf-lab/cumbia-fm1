@@ -875,6 +875,7 @@ static const uint8_t CB_GRITO[CB_NVOZ][2] = {   /* tecla negra 1..11 (de abajo h
     {2, 0}, {2, 1}, {1, 6},                     /* wewea, pagozar, ave */
     {1, 5}, {2, 2}, {2, 3}};                    /* escuchen esto, es tu música, oh oh oh */
 static volatile uint8_t cb_grito_on;     /* el último grito disparado + 1 (cumbia_ui.c: el micrófono) */
+static volatile uint8_t cb_grito_say;    /* .. para el lector de pantalla (cumbia_ui.c cb_lector) */
 static void cb_grito(uint32_t i)         /* contexto de audio (keyboard_block) */
 {
     int32_t at = 0, m;
@@ -896,6 +897,7 @@ static void cb_grito(uint32_t i)         /* contexto de audio (keyboard_block) *
         q_put(at + (int32_t)FS * 3, CB_VOZ, m, 0);
     }
     cb_grito_on = (uint8_t)(i + 1u);
+    cb_grito_say = (uint8_t)(i + 1u);
 }
 
 /* ---------------------------------------------------- teclado del FM-1 --- */

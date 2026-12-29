@@ -741,6 +741,8 @@ static void cb_ui_input(void)
     }
     if (!cbu.page && cbc.cinta != ((CB_HELD(B_FX) && !cb_kb_mod) || (cb_tk_play && song.playing && ((cb_tk_push >> 5) & 1u)))) {
         cbc.cinta = (uint8_t)((CB_HELD(B_FX) && !cb_kb_mod) || (cb_tk_play && song.playing && ((cb_tk_push >> 5) & 1u)));
+        if (cbc.cinta)
+            cb_say("CINTA PARA ATRAS");  /* (como los otros efectos push: su nombre arriba) */
         cbu.dirty |= 3;
     } else if (cbu.page && cbc.cinta) {
         cbc.cinta = 0;
@@ -1244,6 +1246,14 @@ static void cb_lector(void)
         if (s != 0xFFu && sec != 0xFFu)
             cb_ann2(CB_ROLE_NAME[s], 0);
         sec = (uint8_t)s;
+    }
+    if (cb_grito_say) {                  /* el grito que tocaste: su nombre (solo en la app; arriba sigue la parte) */
+        static const char *const GR[CB_NVOZ] = {"WEPA", "CUMBIA", "OPA", "A BAILAR", "DESDE MONTERREY", "WEWEAA",
+                                                "PA GOZAR", "AVE", "ESCUCHEN ESTO", "ES TU MUSICA", "OH OH OH"};
+        uint32_t g = cb_grito_say - 1u;
+        cb_grito_say = 0;
+        if (g < CB_NVOZ)
+            cb_ann2(GR[g], 0);
     }
     if (cbu.songs != songs) {
         songs = cbu.songs;
