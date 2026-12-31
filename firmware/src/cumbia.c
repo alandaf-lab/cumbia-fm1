@@ -877,12 +877,15 @@ static const uint8_t CB_GRITO[CB_NVOZ][2] = {   /* tecla negra 1..11 (de abajo h
     {1, 5}, {2, 2}, {2, 3}};                    /* escuchen esto, es tu música, oh oh oh */
 static volatile uint8_t cb_grito_on;     /* el último grito disparado + 1 (cumbia_ui.c: el micrófono) */
 static volatile uint8_t cb_grito_say;    /* .. para el lector de pantalla (cumbia_ui.c cb_lector) */
+static volatile uint8_t cb_grito_falta;  /* una tecla negra sin gritos cargados */
 static void cb_grito(uint32_t i)         /* contexto de audio (keyboard_block) */
 {
     int32_t at = 0, m;
     uint32_t slot;
-    if (!cb_voz)
+    if (!cb_voz) {
+        cb_grito_falta = 1;              /* (cumbia_ui.c: "FALTAN LOS SONIDOS" arriba) */
         return;
+    }
     i %= CB_NVOZ;
     slot = CB_GRITO[i][0];
     if (!usr_nz[slot])

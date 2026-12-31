@@ -62,6 +62,10 @@ int main(void)
         host_preset(&trk[i], TRK_DEF[i][0], TRK_DEF[i][1]);
     cumbia_tracks();
     cb_ui_boot();
+    run_ms(3500);                        /* (sin samples cargados: la pantalla de "faltan los sonidos") */
+    ok("sin sonidos: la pantalla FALTAN LOS SONIDOS", cbu.nosnd == 1);
+    bdown(B_PLAY); run_ms(100); bup(B_PLAY); run_ms(200);
+    ok("  un botón la quita (y no arranca nada)", cbu.nosnd == 0 && cbu.nosnd_skip == 1 && !song.playing);
     bdown(B_PLAY);
     run_ms(100);
     bup(B_PLAY);

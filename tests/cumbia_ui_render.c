@@ -65,6 +65,7 @@ int main(int argc, char **argv)
     cb_splash();
     shot(d, "0_arranque");
     cb_ui_boot();
+    cbu.nosnd_skip = 1;                  /* (sin samples: sin la pantalla de "faltan los sonidos") */
     cb_ui_draw();
     shot(d, "1_parado");
     cb_press(B_PLAY);
@@ -130,6 +131,9 @@ int main(int argc, char **argv)
     shot(d, "b_cargando2");
     cb_load_slot = 2; cb_load_off = 78000; cb_load_ms = fm1_ms; run_ms(130);
     shot(d, "b_cargando3");
+    { uint8_t v = cb_voz; cb_loading = 0; cb_voz = 0; cbu.nosnd_skip = 0; run_ms(200);
+      shot(d, "b_faltan_sonidos");
+      cb_voz = v; cbu.nosnd = 0; cbu.nosnd_skip = 1; cbu.dirty = 7; run_ms(100); }
     run_ms(5500);
     {                                    /* HOME mantenido: el mapa; tocado: la cholombiana */
         uint32_t hb = 1u << panel.btn[B_HOME];

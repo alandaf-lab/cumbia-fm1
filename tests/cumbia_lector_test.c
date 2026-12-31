@@ -59,6 +59,7 @@ int main(void)
     load_slot(2, "build/gritos2.hdr", "build/gritos2.bin");
     cumbia_tracks();
     cb_ui_boot();
+    cbu.nosnd_skip = 1;                  /* (sin samples: sin la pantalla de "faltan los sonidos") */
     run_ms(500);
     bdown(B_PLAY); run_ms(100); bup(B_PLAY); run_ms(500);
     ok("sin app: no manda nada", nsaid == 0 && nhello == 0);

@@ -50,6 +50,7 @@ static struct {
     uint8_t map, home_arm, map_pg;      /* (map_pg: la página del mapa, cambia sola cada 4 s) */
     uint32_t map_t;
     uint8_t map_pad;               /* HOME (mantener): el mapa de los botones mientras se sostiene */
+    uint8_t nosnd, nosnd_skip;     /* faltan los sonidos (gritos / percusión): la pantalla que lo dice; skip: ya la quitaron */
     uint32_t home_t;
     uint8_t mrec, moct, mused;           /* 1.2: REC / OCT- mantenidos (los modificadores); se usaron con otra tecla */
     uint8_t rec_blink;                   /* el punto rojo de la grabación: prendido */
@@ -562,6 +563,19 @@ static void cb_ui_input(void)
                                           * vuelve a leer los ajustes de Felucca) */
 #define CB_PR(b) ((pressed >> panel.btn[b]) & 1u)
 #define CB_HELD(b) ((held >> panel.btn[b]) & 1u)
+    if (cb_grito_falta) {
+        cb_grito_falta = 0;
+        if (!cbu.nosnd)
+            cb_say("FALTAN LOS SONIDOS");
+    }
+    if (cbu.nosnd) {                     /* la pantalla de "faltan los sonidos": cualquier botón la quita (y no hace más) */
+        if (pressed) {
+            cbu.nosnd = 0;
+            cbu.nosnd_skip = 1;
+            cbu.dirty = 7;
+        }
+        return;
+    }
     /* REC y OCT- mantenidos son modificadores: suelto sin otra tecla, el dado / la anterior (al soltar) */
     if (CB_PR(B_REC)) {
         cbu.mrec = 1;
@@ -1143,6 +1157,22 @@ static void cb_draw_loading(void)        /* mientras el instalador escribe los s
     cb_text_c(120, 26, &AF_S, "NO DESCONECTES EL FM-1", cbu.mid);
     cv_blit(0, 198);
 }
+static void cb_draw_nosnd(void)          /* faltan los sonidos: que no crean que CUMBIA suena así (español e inglés) */
+{
+    cv_begin(240, 76, 0);
+    cb_spr(6, 2, SPR_LOGO_ENCABEZADO_20PX, cb_rp(P_ROSA));
+    cb_text_c(120, 28, &AF_M, "FALTAN LOS SONIDOS", cbu.fg);
+    cb_text_c(120, 52, &AF_S, "SOUNDS ARE MISSING", cbu.mid);
+    cv_blit(0, 0);
+    cv_begin(240, 122, 0);
+    cb_spr(88, 2, SPR_BAILARIN_0 + 3u, cbu.rdim);   /* (el cuadro con los dos pies) */
+    cb_text_c(120, 104, &AF_S, "INSTALALOS EN / INSTALL THEM AT", cbu.mid);
+    cv_blit(0, 76);
+    cv_begin(240, 42, 0);
+    cb_text_c(120, 0, &AF_M, "POCKETCUMBIA.COM", cbu.fg);
+    cb_text_c(120, 24, &AF_S, "CUALQUIER BOTON / ANY BUTTON", cbu.mid);
+    cv_blit(0, 198);
+}
 /* HOME mantenido: qué hace cada botón, en el orden del panel */
 typedef struct { const char *b; uint16_t spr; const char *w; } cb_map_t;
 static void cb_map_row(int32_t y, const cb_map_t *m)   /* 6 botones repartidos según lo ancho de sus palabras */
@@ -1355,6 +1385,17 @@ static void cb_ui_draw(void)
             }
             return;
         }
+    }
+    if (!cbu.nosnd_skip && (!cb_kit || !cb_voz) && fm1_ms > 3000u) {   /* (3 s: el instalador empieza a cargarlos) */
+        if (!cbu.nosnd) {
+            cbu.nosnd = 1;
+            cb_draw_nosnd();
+        }
+        return;
+    }
+    if (cbu.nosnd) {                     /* llegaron (el instalador): de vuelta a la pantalla */
+        cbu.nosnd = 0;
+        cbu.dirty = 7;
     }
     if (cbu.map) {
         uint8_t pg = (uint8_t)((fm1_ms - cbu.map_t) / 4000u % 2u);
